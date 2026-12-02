@@ -1,0 +1,5 @@
+18.234.567-8;Carlos Mendoza Soto;87654321;false
+76.543.210-K;Taller Mecanico El Tuerca SpA;12345678;true
+15.987.654-3;Andrea Valenzuela Perez;98877665;false
+77.123.456-7;Serviteca y Frenos del Maule;55443322;true
+19.456.789-1;Rodrigo Morales Castro;66778899;false
