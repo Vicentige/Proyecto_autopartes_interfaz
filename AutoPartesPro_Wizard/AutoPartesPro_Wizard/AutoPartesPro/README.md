@@ -1,84 +1,102 @@
-# AutoPartesPro — Gestión de Repuestos, Clientes y Ventas
+# AutoPartesPro — Sistema de Gestión de Repuestos, Clientes y Ventas
 
-Aplicación de escritorio desarrollada en **Kotlin Multiplatform (KMP)** con **Compose Multiplatform** orientada a la gestión integral de una tienda y mesón de venta de repuestos automotrices. Permite administrar el catálogo de repuestos (originales y alternativos), el registro de clientes (particulares y talleres mecánicos con convenio) y el procesamiento de ventas con generación de boletas y persistencia permanente en archivos de texto plano.
+Aplicación de escritorio desarrollada en **Kotlin Multiplatform (KMP)** con **Compose Multiplatform (Material 3)** para la asignatura **INF-223 Programación Avanzada (Evaluación Unidad 3)** de la **Universidad Católica del Maule (UCM)**.
+
+**Integrantes (Sección 2):** Vicente González · Gonzalo Fuenzalida · Matías Saldías · Franco Gajardo
 
 ---
 
 ## Tabla de Contenidos
 
-1. [Descripción y Alcance de la Implementación](#descripción-y-alcance-de-la-implementación)
-2. [Entidades Involucradas](#entidades-involucradas)
-3. [Patrones de Diseño Aplicados](#patrones-de-diseño-aplicados)
-4. [Estructura Modular del Proyecto](#estructura-modular-del-proyecto)
-5. [Diagrama de Clases UML](#diagrama-de-clases-uml)
-6. [Persistencia de Datos](#persistencia-de-datos)
-7. [Requisitos e Instrucciones de Ejecución](#requisitos-e-instrucciones-de-ejecución)
+1. [Problema a Resolver y Usuarios del Sistema](#problema-a-resolver-y-usuarios-del-sistema)
+2. [Descripción y Alcance de la Implementación](#descripción-y-alcance-de-la-implementación)
+3. [Entidades Involucradas](#entidades-involucradas)
+4. [Patrones de Diseño Aplicados](#patrones-de-diseño-aplicados)
+5. [Estructura Modular del Proyecto](#estructura-modular-del-proyecto)
+6. [Diagrama de Clases UML](#diagrama-de-clases-uml)
+7. [Persistencia de Datos y Manejo de Errores](#persistencia-de-datos-y-manejo-de-errores)
+8. [Requisitos e Instrucciones de Ejecución](#requisitos-e-instrucciones-de-ejecución)
+
+---
+
+## Problema a Resolver y Usuarios del Sistema
+
+Las tiendas y mesones de venta de repuestos automotrices suelen gestionar su inventario de piezas **originales (OEM)** y **alternativas (genéricas)**, los clientes particulares y talleres mecánicos en convenio, y el historial de ventas mediante planillas dispersas o registros manuales. Esto provoca descalces de stock, errores en el cálculo de márgenes/descuentos y pérdida de trazabilidad al anular ventas.
+
+**AutoPartesPro** reemplaza esos registros por una **aplicación gráfica de escritorio nativa (Desktop JVM)**, prescindiendo completamente de la consola e integrando operaciones **CRUD completas**, validaciones en vivo, persistencia permanente en disco y arquitectura desacoplada por capas.
+
+* **Usuarios objetivo:** Vendedores de mesón y encargados de bodega/inventario de locales automotrices que necesitan consultar stock, cotizar según tipo de pieza y convenio del cliente, procesar compras con boleta unificada y monitorear los productos con mayor salida.
 
 ---
 
 ## Descripción y Alcance de la Implementación
 
-**AutoPartesPro** traslada un sistema de gestión comercial basado en Programación Orientada a Objetos hacia una **interfaz gráfica de escritorio nativa (Desktop JVM)**, prescindiendo completamente de la interacción por consola.
-
 ### Funcionalidades cubiertas (CRUD completo + Reglas de negocio)
 
-* **Dashboard e Inicio (`PantallaInicio`):** Visualización resumida de métricas en tiempo real (cantidad de repuestos en catálogo, clientes registrados, ventas completadas, piezas vendidas y monto total recaudado con descuentos aplicados) más cambio dinámico entre **Tema Oscuro / Tema Claro**.
+* **Dashboard e Inicio (`PantallaInicio`):**
+  * Tarjetas KPI en tiempo real: total de repuestos en catálogo, clientes registrados, boletas emitidas, piezas vendidas y monto total recaudado con descuentos aplicados.
+  * **Gráfico de barras horizontales "Top Repuestos Más Vendidos" (Top 5):** calcula y escala proporcionalmente las piezas con mayor volumen de ventas completadas.
+  * Cambio dinámico entre **Tema Oscuro / Tema Claro** y botón de salida controlada desde la barra superior.
 * **Gestión de Repuestos (`PantallaRepuestos`):**
-  * **Create:** Formulario modal para registrar repuestos **Originales** (garantía en meses, certificado OEM) o **Alternativos** (fabricante genérico, kit de instalación), validando formato de SKU (`SKU-XXX`), costo base positivo y stock inicial no negativo.
-  * **Read:** Listado reactivo con búsqueda en tiempo real por SKU, nombre o marca y cálculo polimórfico del precio de venta al público.
-  * **Update:** Ajuste rápido de stock (`+N` / `-N` impidiendo stock negativo) y edición completa de atributos y tipo (`ORIGINAL` ↔ `ALTERNATIVO`).
-  * **Delete:** Eliminación con diálogo de confirmación y protección de integridad referencial (impide eliminar repuestos con ventas asociadas).
+  * **Create:** Diálogo modal para registrar repuestos **Originales** (garantía en meses, certificado OEM) o **Alternativos** (fabricante genérico, kit de instalación), con validación en vivo de formato SKU (`SKU-XXX`), costo base positivo, stock `>= 0`, bloqueo del carácter `;` y botones Guardar / Limpiar / Cancelar.
+  * **Read:** Listado reactivo con búsqueda en tiempo real por SKU, nombre o marca, mostrando el tipo (`ORIGINAL` / `ALTERNATIVO`), sus atributos polimórficos (garantía/OEM o fabricante/kit), stock y precio de venta calculado.
+  * **Update:** Diálogo dedicado para variar stock (`+N` / `-N` impidiendo saldo negativo) y diálogo de edición completa de atributos y tipo (`ORIGINAL` ↔ `ALTERNATIVO`) conservando SKU y stock.
+  * **Delete:** Eliminación con confirmación previa e integridad referencial (bloquea el borrado si existen ventas asociadas).
 * **Gestión de Clientes (`PantallaClientes`):**
-  * **Create:** Registro de clientes validando **RUT chileno (algoritmo Módulo 11)**, normalización de puntos/mayúsculas y teléfono de 8 dígitos (`+56 9`), seleccionando si corresponde a Cliente Particular o Taller Mecánico.
-  * **Read:** Listado interactivo con búsqueda por RUT normalizado, nombre o teléfono.
-  * **Update:** Edición de nombre, teléfono y cambio dinámico de convenio comercial (`Particular` ↔ `Taller Mecánico 10%`).
+  * **Create:** Registro validando **RUT chileno (algoritmo Módulo 11)**, normalización de puntos/mayúsculas, nombre sin `;` y teléfono de 8 dígitos (`+56 9`), eligiendo entre Cliente Particular o Taller Mecánico (10% dcto.).
+  * **Read:** Listado interactivo con búsqueda por RUT normalizado (con o sin puntos), nombre o teléfono.
+  * **Update:** Edición de nombre, teléfono y cambio dinámico de convenio comercial (`Particular` ↔ `Taller Mecánico`) en ejecución.
   * **Delete:** Eliminación con confirmación previa y bloqueo si el cliente posee historial de compras.
 * **Punto de Venta e Historial (`PantallaVentas`):**
-  * **Create:** Carrito de compras interactivo con validación de stock disponible en vivo, selección de cliente mediante autocompletado, cálculo automático de descuentos según estrategia y emisión de **boleta conjunta unificada**.
-  * **Read:** Historial completo de ventas con buscador por ID, cliente o repuesto y visualización de comprobante individual.
-  * **Delete / Anulación:** Anulación de ventas con diálogo de confirmación, restituyendo automáticamente las unidades al inventario y actualizando los archivos locales.
+  * **Create:** Carrito de compras en 2 columnas con control de stock disponible en vivo, buscador de clientes con menú desplegable sin pérdida de foco, cálculo automático de descuentos según Strategy y emisión de **boleta conjunta unificada**.
+  * **Read:** Historial de compras con total recaudado, buscador por ID/cliente/repuesto y visor de comprobante individual.
+  * **Delete / Anulación:** Anulación de ventas con diálogo de confirmación, restituyendo automáticamente las unidades al stock y actualizando los archivos locales.
 
 ---
 
 ## Entidades Involucradas
 
-| Entidad / Clase | Paquete | Rol en el Dominio |
+| Entidad / Clase | Paquete | Rol en el Sistema |
 | :--- | :--- | :--- |
 | **`Repuesto`** *(abstracta)* | `cl.ucm.autopartes.modelo` | Clase base del catálogo automotriz. Encapsula `codigoSKU`, `nombre`, `marca`, `costoBase` y `stock` (`private set`), y define los métodos polimórficos `calcularPrecioVenta()` y `obtenerFichaTecnica()`. |
 | **`RepuestoOriginal`** | `cl.ucm.autopartes.modelo` | Subclase de `Repuesto`. Modela piezas certificadas con `garantiaMeses` y `certificadoOEM`. Aplica un 45% de margen comercial más recargo fijo de `$15.000` si posee certificación OEM. |
 | **`RepuestoAlternativo`** | `cl.ucm.autopartes.modelo` | Subclase de `Repuesto`. Modela piezas genéricas con `fabricanteGenerico` e `incluyeKitInstalacion`. Aplica un 25% de margen comercial más `$4.500` si incluye kit de instalación. |
 | **`EstrategiaDescuento`** *(interfaz)* | `cl.ucm.autopartes.modelo` | Contrato de cálculo de descuentos comerciales implementado por `DescuentoParticular` (0%) y `DescuentoTaller` (10%). |
-| **`Cliente`** | `cl.ucm.autopartes.modelo` | Modela al comprador (particular o taller). Delega el cálculo de beneficios a su `EstrategiaDescuento` e incluye validadores de RUT (Módulo 11) y teléfono en su `companion object`. |
-| **`Venta`** | `cl.ucm.autopartes.modelo` | Representa una transacción asociando un `Cliente`, un `Repuesto` y una `cantidad`. Calcula `montoTotal` usando polimorfismo + Strategy, gestiona el estado `completada` (`private set`) y genera comprobantes/boletas. |
-| **`RepuestoFactory`** | `cl.ucm.autopartes.factory` | Fábrica creacional (`object`) que instancia `RepuestoOriginal` o `RepuestoAlternativo` según el tipo solicitado. |
-| **`AutoPartesPro`** | `cl.ucm.autopartes.servicio` | Gestor de lógica de negocio y colecciones en memoria (`repuestos`, `clientes`, `ventas` encapsuladas como `private`). |
-| **`AutoPartesConexion`** | `cl.ucm.autopartes.servicio` | Fachada principal que coordina las operaciones entre la interfaz gráfica, `AutoPartesPro`, `RepuestoFactory` y `RepositorioAutoPartes`. |
-| **`RepositorioAutoPartes`** *(abstracta)* | `cl.ucm.autopartes.datos` | Contrato abstracto de persistencia definido en `commonMain` para desacoplar la lógica compartida del sistema de archivos JVM. |
-| **`RepositorioArchivoAutoPartes`** | `cl.ucm.autopartes` *(desktopApp)* | Implementación concreta JVM basada en `java.io.File` para leer y escribir los archivos `.txt` en la carpeta `datos/`. |
+| **`Cliente`** | `cl.ucm.autopartes.modelo` | Modela al comprador (particular o taller). Delega el cálculo de beneficios a su `EstrategiaDescuento` e incluye validadores de RUT (Módulo 11), normalización y teléfono en su `companion object`. |
+| **`Venta`** | `cl.ucm.autopartes.modelo` | Clase de asociación entre `Cliente` y `Repuesto`. Calcula `montoTotal` usando polimorfismo + Strategy, gestiona el estado `completada` (`private set`) y genera comprobantes individuales y boletas conjuntas. |
+| **`RepuestoFactory`** | `cl.ucm.autopartes.factory` | Fábrica creacional (`object` Singleton + Factory Method) que instancia `RepuestoOriginal` o `RepuestoAlternativo` según el tipo solicitado. |
+| **`AutoPartesPro`** | `cl.ucm.autopartes.servicio` | Gestor de lógica de negocio y colecciones en memoria (`repuestos`, `clientes`, `ventas` encapsuladas como `private` y expuestas mediante copias `toList()`), más cálculo del ranking Top 5. |
+| **`AutoPartesConexion`** | `cl.ucm.autopartes.servicio` | Fachada estructural (Facade) que coordina la GUI con `AutoPartesPro`, `RepuestoFactory` y `RepositorioAutoPartes`, garantizando rollback transaccional RAM ↔ Disco. |
+| **`RepositorioAutoPartes`** *(abstracta)* | `cl.ucm.autopartes.datos` | Contrato abstracto de persistencia definido en `commonMain` (con registro de avisos de carga) para desacoplar la lógica compartida del sistema de archivos JVM. |
+| **`RepositorioArchivoAutoPartes`** | `cl.ucm.autopartes` *(desktopApp)* | Implementación concreta JVM basada en `java.io.File` para leer y guardar de forma segura los archivos `.txt` en `datos/`. |
 
 ---
 
 ## Patrones de Diseño Aplicados
 
-1. **Creacional — Factory (`RepuestoFactory`):**
-   * Centraliza la instanciación polimórfica de `RepuestoOriginal` y `RepuestoAlternativo` en un único punto, evitando que la fachada, la capa de persistencia o la UI acoplen lógica condicional (`when`) de creación de subclases.
+El sistema integra **tres patrones de diseño orientados a objetos**, cubriendo explícitamente las tres categorías exigidas:
+
+1. **Creacional — Factory Method + Singleton (`RepuestoFactory`):**
+   * Definido como `object` en Kotlin, centraliza la instanciación polimórfica de `RepuestoOriginal` y `RepuestoAlternativo` retornando la abstracción `Repuesto`. Evita duplicar condicionales de construcción en la fachada, el gestor o el cargador de archivos.
 2. **Estructural — Facade (`AutoPartesConexion`):**
-   * Expone una API simplificada para las pantallas de Compose (`App`, `PantallaRepuestos`, `PantallaClientes`, `PantallaVentas`), ocultando la coordinación interna entre `AutoPartesPro`, `RepuestoFactory` y la sincronización automática hacia `RepositorioAutoPartes`.
-3. **Comportamiento — Strategy (`EstrategiaDescuento`, `DescuentoParticular`, `DescuentoTaller`):**
-   * Permite que `Cliente` delegue el cálculo del total con descuento a una estrategia intercambiable en tiempo de ejecución (por ejemplo, al cambiar un cliente entre Particular y Taller Mecánico desde la pantalla de edición).
+   * Actúa como única puerta de entrada para toda la interfaz Compose (`App`, `PantallaRepuestos`, `PantallaClientes`, `PantallaVentas`). Oculta la coordinación entre `AutoPartesPro`, `RepuestoFactory` y `RepositorioAutoPartes`, evitando que la UI instancie entidades del dominio o manipule archivos directamente, y garantizando consistencia RAM ↔ Disco mediante rollback ante fallos de escritura.
+3. **De Comportamiento — Strategy (`EstrategiaDescuento`, `DescuentoParticular`, `DescuentoTaller`):**
+   * Elimina condicionales rígidos en `Venta` delegando el cálculo de descuentos a la estrategia asociada a cada `Cliente`. Permite cambiar el convenio de un cliente en tiempo de ejecución desde la pantalla de edición sin recrear el objeto, respetando el principio Open/Closed (SOLID).
 
 ---
 
 ## Estructura Modular del Proyecto
 
-El proyecto está organizado siguiendo una arquitectura KMP por módulos y paquetes con separación de responsabilidades:
+El proyecto sigue la arquitectura modular de **Kotlin Multiplatform (KMP)** separando presentación, dominio, servicio/patrones y persistencia:
 
 ```text
 AutoPartesPro/
+├── README.md                                 # Documentación principal y diagrama UML
+├── UML_AutoPartesPro.drawio                  # Diagrama de clases editable (Draw.io / Lucidchart)
 ├── build.gradle.kts                          # Configuración Gradle raíz
 ├── settings.gradle.kts                       # Definición de módulos (:shared y :desktopApp)
 ├── gradle/libs.versions.toml                 # Catálogo de dependencias KMP / Compose
-├── datos/                                    # Persistencia local en texto plano
+├── datos/                                    # Persistencia local en texto plano (delimitado por ';')
 │   ├── repuestos.txt
 │   ├── clientes.txt
 │   └── ventas.txt
@@ -88,22 +106,22 @@ AutoPartesPro/
 └── shared/                                   # Módulo compartido multiplataforma
     └── src/
         ├── commonMain/
-        │   ├── composeResources/drawable/    # Ícono y recursos gráficos
+        │   ├── composeResources/drawable/    # Logo PNG (logo.png) y recursos gráficos
         │   └── kotlin/cl/ucm/autopartes/
-        │       ├── App.kt                    # Tema, barra de navegación y contenedor principal
+        │       ├── App.kt                    # Tema, barra de navegación, avisos iniciales y contenedor
         │       ├── Platform.kt               # Declaración expect (obtenerFechaActual)
-        │       ├── modelo/                   # Entidades del dominio y patrón Strategy
+        │       ├── modelo/                   # Entidades del dominio y Patrón Strategy
         │       │   ├── Cliente.kt
         │       │   ├── EstrategiaDescuento.kt
         │       │   ├── Repuesto.kt
         │       │   ├── RepuestoAlternativo.kt
         │       │   ├── RepuestoOriginal.kt
         │       │   └── Venta.kt
-        │       ├── factory/                  # Patrón Creacional Factory
+        │       ├── factory/                  # Patrón Creacional (Factory Method + Singleton)
         │       │   └── RepuestoFactory.kt
         │       ├── datos/                    # Contrato abstracto de persistencia
         │       │   └── RepositorioAutoPartes.kt
-        │       ├── servicio/                 # Lógica de negocio y Patrón Facade
+        │       ├── servicio/                 # Lógica de negocio y Patrón Estructural (Facade)
         │       │   ├── AutoPartesPro.kt
         │       │   └── AutoPartesConexion.kt
         │       └── ui/                       # Capa de presentación (Compose Multiplatform)
@@ -112,16 +130,18 @@ AutoPartesPro/
         │           ├── PantallaClientes.kt
         │           └── PantallaVentas.kt
         ├── jvmMain/kotlin/cl/ucm/autopartes/
-        │   └── Platform.jvm.kt               # Implementación actual JVM (LocalDate)
-        ├── commonTest/                       # Pruebas unitarias comunes
-        └── jvmTest/                          # Pruebas unitarias JVM
+        │   └── Platform.jvm.kt               # Implementación actual JVM (java.time.LocalDate)
+        ├── commonTest/kotlin/cl/ucm/autopartes/
+        │   └── SharedCommonTest.kt           # Pruebas unitarias (patrones, validaciones, Top 5, rollback)
+        └── jvmTest/kotlin/cl/ucm/autopartes/
+            └── SharedLogicDesktopTest.kt     # Pruebas unitarias específicas JVM (fecha actual)
 ```
 
 ---
 
 ## Diagrama de Clases UML
 
-El siguiente diagrama refleja fielmente la jerarquía, visibilidades, constructores, métodos y relaciones implementadas en el código fuente (también disponible como archivo editable en `UML_AutoPartesPro.drawio`):
+El siguiente diagrama sigue las convenciones UML del curso (los atributos de tipo objeto o colecciones se modelan mediante relaciones de composición/agregación y se omiten constructores y *getters* derivados). La versión completa con `Venta` graficada explícitamente como **Clase de Asociación** se encuentra en [`UML_AutoPartesPro.drawio`](UML_AutoPartesPro.drawio).
 
 ```mermaid
 classDiagram
@@ -129,186 +149,164 @@ classDiagram
 
     class RepositorioAutoPartes {
         <<abstract>>
+        +obtenerAvisosCarga() List~String~
+        +limpiarAvisosCarga()
         +cargarRepuestos()* MutableList~Repuesto~
         +cargarClientes()* MutableList~Cliente~
-        +cargarVentas(mapaClientes: Map~String, Cliente~, mapaRepuestos: Map~String, Repuesto~)* MutableList~Venta~
-        +guardarRepuestos(repuestos: List~Repuesto~)* Unit
-        +guardarClientes(clientes: List~Cliente~)* Unit
-        +guardarVentas(ventas: List~Venta~)* Unit
+        +cargarVentas(mapaClientes, mapaRepuestos)* MutableList~Venta~
+        +guardarRepuestos(repuestos)*
+        +guardarClientes(clientes)*
+        +guardarVentas(ventas)*
     }
 
     class RepositorioArchivoAutoPartes {
-        -carpetaDatos: File
-        -archivoRepuestos: File
-        -archivoClientes: File
-        -archivoVentas: File
-        +RepositorioArchivoAutoPartes(carpetaDatos: File)
+        -File carpetaDatos
+        -File archivoRepuestos
+        -File archivoClientes
+        -File archivoVentas
         +cargarRepuestos() MutableList~Repuesto~
         +cargarClientes() MutableList~Cliente~
-        +cargarVentas(mapaClientes: Map~String, Cliente~, mapaRepuestos: Map~String, Repuesto~) MutableList~Venta~
-        +guardarRepuestos(repuestos: List~Repuesto~) Unit
-        +guardarClientes(clientes: List~Cliente~) Unit
-        +guardarVentas(ventas: List~Venta~) Unit
+        +cargarVentas(mapaClientes, mapaRepuestos) MutableList~Venta~
+        +guardarRepuestos(repuestos)
+        +guardarClientes(clientes)
+        +guardarVentas(ventas)
     }
 
     class AutoPartesConexion {
         <<facade>>
-        -manager: AutoPartesPro
-        -repositorio: RepositorioAutoPartes?
-        +AutoPartesConexion(manager: AutoPartesPro, repositorio: RepositorioAutoPartes?)
-        +AutoPartesConexion(repositorio: RepositorioAutoPartes)
-        +cargarDatosIniciales() Unit
-        +registrarRepuesto(tipo: String, sku: String, nombre: String, marca: String, costo: Double, stock: Int, extra1: String, extra2: Boolean) Repuesto
+        +cargarDatosIniciales() List~String~
+        +obtenerAvisosIniciales() List~String~
+        +registrarRepuesto(tipo, sku, nombre, marca, costo, stock, extra1, extra2) Repuesto
         +listarRepuestos() List~Repuesto~
-        +buscarRepuesto(sku: String) Repuesto?
-        +actualizarStockRepuesto(sku: String, cantidad: Int) Boolean
-        +actualizarRepuesto(sku: String, nuevoTipo: String, nuevoNombre: String, nuevaMarca: String, nuevoCostoBase: Double, extra1: String, extra2: Boolean) Boolean
-        +eliminarRepuesto(sku: String) Boolean
-        +registrarCliente(rut: String, nombre: String, telefono: String, esTallerMecanico: Boolean) Cliente
+        +buscarRepuesto(sku) Repuesto?
+        +actualizarStockRepuesto(sku, cantidad) Boolean
+        +actualizarRepuesto(sku, nuevoTipo, nuevoNombre, nuevaMarca, nuevoCostoBase, extra1, extra2) Boolean
+        +eliminarRepuesto(sku) Boolean
+        +registrarCliente(rut, nombre, telefono, esTallerMecanico) Cliente
         +listarClientes() List~Cliente~
-        +buscarCliente(rut: String) Cliente?
-        +actualizarCliente(rut: String, nuevoNombre: String, nuevoTelefono: String, esTallerMecanico: Boolean) Boolean
-        +eliminarCliente(rut: String) Boolean
-        +registrarVentaCarrito(cliente: Cliente, carrito: Map~Repuesto, Int~) List~Venta~
-        +anularVenta(idVenta: Int) Boolean
+        +buscarCliente(rut) Cliente?
+        +actualizarCliente(rut, nuevoNombre, nuevoTelefono, esTallerMecanico) Boolean
+        +eliminarCliente(rut) Boolean
+        +registrarVentaCarrito(cliente, carrito) List~Venta~
+        +anularVenta(idVenta) Boolean
         +listarVentas() List~Venta~
         +cantidadTotalVentas() Int
         +cantidadTotalPiezasVendidas() Int
         +montoTotalRecaudado() Double
+        +topRepuestosMasVendidos(limite) List~Pair~
     }
 
     class AutoPartesPro {
-        -repuestos: MutableList~Repuesto~
-        -clientes: MutableList~Cliente~
-        -ventas: MutableList~Venta~
-        +AutoPartesPro(repuestosIniciales: MutableList~Repuesto~, clientesIniciales: MutableList~Cliente~, ventasIniciales: MutableList~Venta~)
-        +agregarRepuesto(r: Repuesto) Boolean
-        +buscarRepuesto(sku: String) Repuesto?
-        +eliminarRepuesto(sku: String) Boolean
-        +actualizarStockRepuesto(sku: String, cantidad: Int) Boolean
-        +actualizarRepuesto(sku: String, nuevoNombre: String, nuevaMarca: String, nuevoCostoBase: Double) Boolean
-        +actualizarRepuesto(sku: String, nuevoTipo: String, nuevoNombre: String, nuevaMarca: String, nuevoCostoBase: Double, extra1: String, extra2: Boolean) Boolean
+        +agregarRepuesto(r) Boolean
+        +buscarRepuesto(sku) Repuesto?
+        +eliminarRepuesto(sku) Boolean
+        +actualizarStockRepuesto(sku, cantidad) Boolean
+        +actualizarRepuesto(sku, nuevoNombre, nuevaMarca, nuevoCostoBase) Boolean
+        +actualizarRepuesto(sku, nuevoTipo, nuevoNombre, nuevaMarca, nuevoCostoBase, extra1, extra2) Boolean
         +listarRepuestos() List~Repuesto~
-        +agregarCliente(c: Cliente) Boolean
-        +buscarCliente(rut: String) Cliente?
-        +eliminarCliente(rut: String) Boolean
-        +actualizarCliente(rut: String, nuevoNombre: String, nuevoTelefono: String, nuevaEstrategia: EstrategiaDescuento) Boolean
-        +actualizarCliente(rut: String, nuevoNombre: String, nuevoTelefono: String, esTallerMecanico: Boolean) Boolean
+        +agregarCliente(c) Boolean
+        +buscarCliente(rut) Cliente?
+        +eliminarCliente(rut) Boolean
+        +actualizarCliente(rut, nuevoNombre, nuevoTelefono, nuevaEstrategia) Boolean
+        +actualizarCliente(rut, nuevoNombre, nuevoTelefono, esTallerMecanico) Boolean
         +listarClientes() List~Cliente~
-        +buscarClientePorTelefono(telefono: String) Cliente?
-        +cargarVentaInicial(v: Venta) Boolean
-        +registrarVenta(v: Venta) Boolean
-        +registrarVenta(cliente: Cliente, carrito: Map~Repuesto, Int~) List~Venta~
+        +buscarClientePorTelefono(telefono) Cliente?
+        +cargarVentaInicial(v) Boolean
+        +registrarVenta(v) Boolean
+        +registrarVenta(cliente, carrito) List~Venta~
         +generarSiguienteIdVenta() Int
-        +buscarVenta(idVenta: Int) Venta?
-        +anularVenta(idVenta: Int) Boolean
+        +buscarVenta(idVenta) Venta?
+        +anularVenta(idVenta) Boolean
         +listarVentas() List~Venta~
         +cantidadTotalVentas() Int
         +cantidadTotalPiezasVendidas() Int
         +montoTotalRecaudado() Double
+        +topRepuestosMasVendidos(limite) List~Pair~
         +resumenVentas() String
     }
 
     class RepuestoFactory {
-        <<factory>>
-        +crearRepuesto(tipo: String, sku: String, nombre: String, marca: String, costo: Double, stock: Int, extra1: String, extra2: Boolean)$ Repuesto
+        <<singleton>>
+        +crearRepuesto(tipo, sku, nombre, marca, costo, stock, extra1, extra2)$ Repuesto
     }
 
     class Repuesto {
         <<abstract>>
-        +codigoSKU: String
-        +nombre: String
-        +marca: String
-        +costoBase: Double
-        +stock: Int (private set)
-        +enStock: Boolean
-        +Repuesto(codigoSKU: String, nombre: String, marca: String, costoBase: Double, stockInicial: Int)
-        +Repuesto(codigoSKU: String, nombre: String, costoBase: Double)
-        +actualizarStock(cantidad: Int) Boolean
-        +tieneStockSuficiente(cantidad: Int) Boolean
+        -String codigoSKU
+        -String nombre
+        -String marca
+        -Double costoBase
+        -Int stock
+        +actualizarStock(cantidad) Boolean
+        +tieneStockSuficiente(cantidad) Boolean
         +calcularPrecioVenta()* Double
         +obtenerFichaTecnica()* String
     }
 
     class RepuestoOriginal {
-        +garantiaMeses: Int
-        +certificadoOEM: Boolean
-        +RepuestoOriginal(codigoSKU: String, nombre: String, marca: String, costoBase: Double, stock: Int, garantiaMeses: Int, certificadoOEM: Boolean)
-        +RepuestoOriginal(codigoSKU: String, nombre: String, marca: String, costoBase: Double, stock: Int)
+        -Int garantiaMeses
+        -Boolean certificadoOEM
         +calcularPrecioVenta() Double
         +obtenerFichaTecnica() String
     }
 
     class RepuestoAlternativo {
-        +fabricanteGenerico: String
-        +incluyeKitInstalacion: Boolean
-        +RepuestoAlternativo(codigoSKU: String, nombre: String, marca: String, costoBase: Double, stock: Int, fabricanteGenerico: String, incluyeKitInstalacion: Boolean)
-        +RepuestoAlternativo(codigoSKU: String, nombre: String, marca: String, costoBase: Double, stock: Int)
+        -String fabricanteGenerico
+        -Boolean incluyeKitInstalacion
         +calcularPrecioVenta() Double
         +obtenerFichaTecnica() String
     }
 
     class Cliente {
-        +rut: String
-        +nombre: String
-        +telefono: String
-        +estrategiaDescuento: EstrategiaDescuento
-        +esTallerMecanico: Boolean
-        +Cliente(rut: String, nombre: String, telefono: String, estrategiaDescuento: EstrategiaDescuento)
-        +Cliente(rut: String, nombre: String, telefono: String, esTallerMecanico: Boolean)
-        +Cliente(rut: String, nombre: String, telefono: String)
-        +calcularTotalConDescuento(totalBruto: Double) Double
+        -String rut
+        -String nombre
+        -String telefono
+        +calcularTotalConDescuento(totalBruto) Double
         +obtenerFicha() String
-        +normalizarRut(rut: String)$ String
-        +validarRut(rut: String)$ Boolean
-        +validarTelefono(telefono: String)$ Boolean
+        +normalizarRut(rut)$ String
+        +validarRut(rut)$ Boolean
+        +validarTelefono(telefono)$ Boolean
     }
 
     class Venta {
-        +idVenta: Int
-        +fecha: String
-        +cliente: Cliente
-        +repuesto: Repuesto
-        +cantidad: Int
-        +montoTotal: Double
-        +completada: Boolean (private set)
-        +Venta(idVenta: Int, fecha: String, cliente: Cliente, repuesto: Repuesto, cantidad: Int, completadaInicial: Boolean)
-        +Venta(idVenta: Int, cliente: Cliente, repuesto: Repuesto, cantidad: Int)
+        -Int idVenta
+        -String fecha
+        -Int cantidad
+        -Double montoTotal
+        -Boolean completada
         +procesarVenta() Boolean
         +anularVenta() Boolean
         +generarComprobante() String
-        +generarBoletaConjunta(ventas: List~Venta~)$ String
+        +generarBoletaConjunta(ventas)$ String
     }
 
     class EstrategiaDescuento {
         <<interface>>
-        +descripcion: String
-        +porcentaje: Double
-        +aplicarDescuento(totalBruto: Double)* Double
+        +String descripcion
+        +Double porcentaje
+        +aplicarDescuento(totalBruto)* Double
     }
 
     class DescuentoParticular {
-        +descripcion: String
-        +porcentaje: Double
-        +DescuentoParticular()
-        +aplicarDescuento(totalBruto: Double) Double
+        +String descripcion
+        +Double porcentaje
+        +aplicarDescuento(totalBruto) Double
     }
 
     class DescuentoTaller {
-        +descripcion: String
-        +porcentaje: Double
-        +DescuentoTaller()
-        +aplicarDescuento(totalBruto: Double) Double
+        +String descripcion
+        +Double porcentaje
+        +aplicarDescuento(totalBruto) Double
     }
 
     RepositorioAutoPartes <|-- RepositorioArchivoAutoPartes
     AutoPartesConexion "1" *-- "1" AutoPartesPro
-    AutoPartesConexion "1" o-- "0..1" RepositorioAutoPartes
+    RepositorioAutoPartes "0..1" --o "1" AutoPartesConexion
     AutoPartesConexion ..> RepuestoFactory : «use»
     AutoPartesPro ..> RepuestoFactory : «use»
+    AutoPartesPro ..> EstrategiaDescuento : «use»
     RepositorioArchivoAutoPartes ..> RepuestoFactory : «use»
-    RepuestoFactory ..> RepuestoOriginal : «create»
-    RepuestoFactory ..> RepuestoAlternativo : «create»
+    RepuestoFactory ..> Repuesto : «create»
 
     AutoPartesPro "1" *-- "0..*" Repuesto
     AutoPartesPro "1" *-- "0..*" Cliente
@@ -317,30 +315,36 @@ classDiagram
     Repuesto <|-- RepuestoOriginal
     Repuesto <|-- RepuestoAlternativo
 
-    Venta "0..*" --> "1" Cliente : cliente
-    Venta "0..*" --> "1" Repuesto : repuesto
+    Cliente "1" -- "0..*" Venta
+    Repuesto "1" -- "0..*" Venta
 
-    Cliente "1" o-- "1" EstrategiaDescuento : estrategiaDescuento
+    EstrategiaDescuento "1" --o "1" Cliente
     EstrategiaDescuento <|.. DescuentoParticular
     EstrategiaDescuento <|.. DescuentoTaller
 ```
 
 ---
 
-## Persistencia de Datos
+## Persistencia de Datos y Manejo de Errores
 
-Los datos se almacenan en archivos de texto plano delimitados por punto y coma (`;`) dentro de la carpeta `datos/`, sincronizándose automáticamente en cada operación CRUD:
+Los datos se almacenan en archivos de texto plano delimitados por punto y coma (`;`) dentro de la carpeta `datos/`, cargándose automáticamente al iniciar y sincronizándose en cada operación CRUD:
 
 * **`datos/repuestos.txt`:** `TIPO;SKU;NOMBRE;MARCA;COSTO_BASE;STOCK;EXTRA1;EXTRA2`
 * **`datos/clientes.txt`:** `RUT;NOMBRE;TELEFONO;ES_TALLER_MECANICO`
 * **`datos/ventas.txt`:** `ID_VENTA;FECHA;RUT_CLIENTE;SKU_REPUESTO;CANTIDAD;MONTO_TOTAL;COMPLETADA`
+
+### Medidas de robustez implementadas
+* **Lectura protegida con retroalimentación visual:** Tanto la apertura de archivos como cada línea individual están envueltas en bloques `try-catch`. Si existen líneas corruptas o errores de I/O, la aplicación carga los registros válidos y muestra un **`AlertDialog` de avisos** directamente en la interfaz gráfica (`App.kt`).
+* **Consistencia RAM ↔ Disco (Rollback):** Si una escritura en disco falla al crear, editar, eliminar o registrar/anular ventas, `AutoPartesConexion` revierte automáticamente el cambio en memoria antes de informar el error en pantalla.
+* **Protección contra corrupción del delimitador `;`:** Los formularios de la UI y `AutoPartesConexion` bloquean el carácter `;` (y saltos de línea), y `RepositorioArchivoAutoPartes` sanitiza los campos como defensa adicional al escribir.
+* **Resolución robusta de la ruta `datos/`:** `resolverCarpetaDatos()` busca la carpeta de datos desde el directorio de trabajo y desde la ruta de compilación subiendo niveles, evitando pérdidas de ruta al ejecutar desde distintas subcarpetas.
 
 ---
 
 ## Requisitos e Instrucciones de Ejecución
 
 * **JDK:** Java 17 o superior recomendado.
-* **Gestor de dependencias:** Gradle Wrapper incluido en la raíz del proyecto (`gradlew` / `gradlew.bat`).
+* **Gestor de compilación:** Gradle Wrapper incluido en la raíz del proyecto (`gradlew` / `gradlew.bat`), sin bibliotecas externas fuera de Kotlin Multiplatform / Compose y la biblioteca estándar de Kotlin/JVM.
 
 ### Ejecutar la aplicación de escritorio (Windows)
 
@@ -354,7 +358,7 @@ Los datos se almacenan en archivos de texto plano delimitados por punto y coma (
 ./gradlew :desktopApp:run
 ```
 
-### Ejecutar pruebas unitarias
+### Ejecutar pruebas unitarias (7 tests de patrones, validaciones, Top 5 y rollback)
 
 ```powershell
 .\gradlew.bat :shared:jvmTest
