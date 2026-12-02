@@ -38,9 +38,10 @@ fun PantallaClientes(
     var editTelefono by remember { mutableStateOf("") }
     var editEsTaller by remember { mutableStateOf(false) }
 
-    // Validaciones en vivo: solo marcan rojo si el usuario ya escribió algo inválido
+    // Validaciones en vivo: solo marcan rojo si el usuario ya escribió algo inválido (bloquea ';')
     val rutInvalido = rut.isNotEmpty() && !Cliente.validarRut(rut)
-    val nombreInvalido = nombre.isNotEmpty() && nombre.trim().isEmpty()
+    val nombreContienePuntoYComa = nombre.contains(";")
+    val nombreInvalido = nombre.isNotEmpty() && (nombre.trim().isEmpty() || nombreContienePuntoYComa)
     val telefonoInvalido = telefono.isNotEmpty() && !Cliente.validarTelefono(telefono)
 
     // --- 2. Barra superior (Título a la izquierda + Botón a la derecha) ---
@@ -114,7 +115,9 @@ fun PantallaClientes(
                             label = { Text("Nombre del cliente") },
                             singleLine = true,
                             isError = nombreInvalido,
-                            supportingText = if (nombreInvalido) {
+                            supportingText = if (nombreContienePuntoYComa) {
+                                { Text("No se permite el carácter ';'") }
+                            } else if (nombreInvalido) {
                                 { Text("El nombre no puede estar vacío") }
                             } else null,
                             modifier = Modifier.weight(1f)
@@ -146,11 +149,11 @@ fun PantallaClientes(
                         Button(onClick = {
                             // Comprueba que no falten campos y que todos pasen las validaciones
                             val formularioOk = rut.isNotBlank() && Cliente.validarRut(rut) &&
-                                nombre.isNotBlank() &&
+                                nombre.isNotBlank() && !nombreContienePuntoYComa &&
                                 telefono.isNotBlank() && Cliente.validarTelefono(telefono)
 
                             if (!formularioOk) {
-                                mensajeError = "Revisa los campos: RUT válido (con guión), nombre y teléfono de 8 dígitos son obligatorios."
+                                mensajeError = "Revisa los campos: RUT válido (con guión), nombre sin ';' y teléfono de 8 dígitos son obligatorios."
                             } else {
                                 try {
                                     // La fachada crea el cliente (con su Strategy), valida RUT único y guarda clientes.txt
@@ -258,7 +261,8 @@ fun PantallaClientes(
     // --- 5. Diálogo para editar un cliente existente (RUT se mantiene fijo) ---
     val objetivoEditar = clienteAEditar
     if (objetivoEditar != null) {
-        val editNombreInvalido = editNombre.isBlank()
+        val editNombrePuntoYComa = editNombre.contains(";")
+        val editNombreInvalido = editNombre.isBlank() || editNombrePuntoYComa
         val editTelefonoInvalido = !Cliente.validarTelefono(editTelefono)
         val editValido = !editNombreInvalido && !editTelefonoInvalido
 
@@ -307,7 +311,9 @@ fun PantallaClientes(
                             label = { Text("Nombre") },
                             singleLine = true,
                             isError = editNombreInvalido,
-                            supportingText = if (editNombreInvalido) {
+                            supportingText = if (editNombrePuntoYComa) {
+                                { Text("No se permite el carácter ';'") }
+                            } else if (editNombreInvalido) {
                                 { Text("No puede estar vacío") }
                             } else null,
                             modifier = Modifier.weight(1.3f)

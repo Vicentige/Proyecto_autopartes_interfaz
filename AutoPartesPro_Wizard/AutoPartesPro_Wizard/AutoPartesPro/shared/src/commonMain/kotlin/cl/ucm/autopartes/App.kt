@@ -65,6 +65,11 @@ fun App(
     val repuestos = remember(versionDatos) { conexion.listarRepuestos() }
     val clientes = remember(versionDatos) { conexion.listarClientes() }
     val ventas = remember(versionDatos) { conexion.listarVentas() }
+    val topRepuestos = remember(versionDatos) { conexion.topRepuestosMasVendidos(5) }
+
+    // Avisos no fatales de la carga inicial (líneas corruptas o fallos I/O) para mostrarlos en GUI
+    val avisosIniciales = remember { conexion.obtenerAvisosIniciales() }
+    var mostrarAvisosIniciales by remember { mutableStateOf(avisosIniciales.isNotEmpty()) }
     
     MaterialTheme(
         colorScheme = if (usarTemaOscuro) ColoresOscuros else ColoresClaros
@@ -183,6 +188,7 @@ fun App(
                                 totalVentas = conexion.cantidadTotalVentas(),
                                 piezasVendidas = conexion.cantidadTotalPiezasVendidas(),
                                 totalRecaudado = conexion.montoTotalRecaudado().toLong(),
+                                topRepuestos = topRepuestos,
                                 onNavegar = { nuevaSeccion -> seccionActual = nuevaSeccion }
                             )
                             "REPUESTOS" -> PantallaRepuestos(
@@ -205,6 +211,40 @@ fun App(
                         }
                     }
                 }
+            }
+
+            // Diálogo visual si hubo líneas corruptas o errores de lectura al abrir los archivos .txt
+            if (mostrarAvisosIniciales) {
+                AlertDialog(
+                    onDismissRequest = { mostrarAvisosIniciales = false },
+                    title = {
+                        Text(
+                            text = "Avisos al cargar archivos de datos",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    },
+                    text = {
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 260.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Se detectaron los siguientes problemas al iniciar (los registros válidos se cargaron normalmente):",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            avisosIniciales.forEach { aviso ->
+                                Text("• $aviso", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(onClick = { mostrarAvisosIniciales = false }) {
+                            Text("Entendido")
+                        }
+                    }
+                )
             }
         }
     }

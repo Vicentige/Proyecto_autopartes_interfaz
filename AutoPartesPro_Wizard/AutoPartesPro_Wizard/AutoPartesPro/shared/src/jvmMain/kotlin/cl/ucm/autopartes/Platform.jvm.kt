@@ -1,9 +1,6 @@
 package cl.ucm.autopartes
 
-class JVMPlatform : Platform {
-    override val name: String = "Java ${System.getProperty("java.version")}"
-}
-
-actual fun getPlatform(): Platform = JVMPlatform()
-
+/**
+ * Implementación JVM (Desktop) de [obtenerFechaActual] utilizando `java.time.LocalDate`.
+ */
 actual fun obtenerFechaActual(): String = java.time.LocalDate.now().toString()

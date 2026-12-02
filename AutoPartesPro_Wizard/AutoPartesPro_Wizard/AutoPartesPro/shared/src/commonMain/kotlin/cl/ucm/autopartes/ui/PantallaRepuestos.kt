@@ -55,7 +55,7 @@ fun PantallaRepuestos(
     var incluyeKit by remember { mutableStateOf(false) }
     var mostrarFormulario by remember { mutableStateOf(false) }
 
-    // Validaciones de los campos del formulario
+    // Validaciones de los campos del formulario (incluye bloqueo del delimitador ';')
     val skuInvalido = sku.isNotEmpty() && !PATRON_SKU.matches(sku.trim().uppercase())
     val costoNumero = costo.trim().toDoubleOrNull()
     val CostoBaseInvalido = costo.isNotEmpty() && (costoNumero == null || costoNumero <= 0.0)
@@ -63,9 +63,26 @@ fun PantallaRepuestos(
     val StockInvalido = stock.isNotEmpty() && (stockNumero == null || stockNumero < 0)
     val garantiaNumero = garantiaMeses.trim().toIntOrNull()
     val garantiaInvalida = garantiaMeses.isNotEmpty() && (garantiaNumero == null || garantiaNumero <= 0)
-    val nombreInvalido = nombre.isNotEmpty() && nombre.trim().isEmpty()
-    val marcaInvalida = marca.isNotEmpty() && marca.trim().isEmpty()
-    val fabricanteInvalido = fabricanteGenerico.isNotEmpty() && fabricanteGenerico.trim().isEmpty()
+    val nombreContienePuntoYComa = nombre.contains(";")
+    val nombreInvalido = nombre.isNotEmpty() && (nombre.trim().isEmpty() || nombreContienePuntoYComa)
+    val marcaContienePuntoYComa = marca.contains(";")
+    val marcaInvalida = marca.isNotEmpty() && (marca.trim().isEmpty() || marcaContienePuntoYComa)
+    val fabricanteContienePuntoYComa = fabricanteGenerico.contains(";")
+    val fabricanteInvalido = fabricanteGenerico.isNotEmpty() && (fabricanteGenerico.trim().isEmpty() || fabricanteContienePuntoYComa)
+
+    // Restablece todos los campos del formulario de creación (incluyendo tipo y campos específicos)
+    val limpiarFormulario = {
+        tipoSeleccionado = "ORIGINAL"
+        sku = ""
+        nombre = ""
+        marca = ""
+        costo = ""
+        stock = ""
+        garantiaMeses = "12"
+        certificadoOem = false
+        fabricanteGenerico = ""
+        incluyeKit = false
+    }
 
     
 
@@ -118,21 +135,20 @@ fun PantallaRepuestos(
                         Button(onClick = { tipoSeleccionado = "ALTERNATIVO" }) { Text("Alternativo") }
                     }
                 }
-            // Fila 1 de campos: SKU, Nombre, Marca
+            // Fila 1 de campos: SKU (fillMaxWidth respeta el padding de la Card sin desbordarse)
                 Row(
-                    modifier = Modifier.width(780.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedTextField(
                         value = sku,
                         onValueChange = { sku = it },
                         label = { Text("SKU (ej. SKU-101)") },
-                        //prefix = { Text("SKU-") },
                         singleLine = true,
                         isError = skuInvalido,
                         supportingText = {
-                        if (skuInvalido) {
-                            Text("Formato inválido. Ej: SKU-101")
+                            if (skuInvalido) {
+                                Text("Formato inválido. Ej: SKU-101")
                             }
                         },
                         modifier = Modifier.weight(1f)
@@ -150,7 +166,9 @@ fun PantallaRepuestos(
                         singleLine = true,
                         isError = nombreInvalido,
                         supportingText = {
-                            if (nombreInvalido) {
+                            if (nombreContienePuntoYComa) {
+                                Text("No se permite el carácter ';'")
+                            } else if (nombreInvalido) {
                                 Text("El nombre no puede estar vacío")
                             }
                         },
@@ -163,14 +181,16 @@ fun PantallaRepuestos(
                         singleLine = true,
                         isError = marcaInvalida,
                         supportingText = {
-                            if (marcaInvalida) {
+                            if (marcaContienePuntoYComa) {
+                                Text("No se permite el carácter ';'")
+                            } else if (marcaInvalida) {
                                 Text("La marca no puede estar vacía")
                             }
                         },
                         modifier = Modifier.weight(1f)
                     )
                 }
-                // Fila 2 de campos: Costo, Stock y campos dinámicos según el tipo
+                // Fila 3 de campos: Costo y Stock
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -197,7 +217,7 @@ fun PantallaRepuestos(
                         isError = StockInvalido,
                         supportingText = {
                             if (StockInvalido) {
-                                Text("El valor debe ser > 0")
+                                Text("El valor debe ser >= 0")
                             }
                         },
                         modifier = Modifier.weight(0.7f)
@@ -236,9 +256,11 @@ fun PantallaRepuestos(
                                 singleLine = true,
                                 isError = fabricanteInvalido,
                                 supportingText = {
-                                if (fabricanteInvalido) {
-                                    Text("El fabricante no puede estar vacío")
-                                }
+                                    if (fabricanteContienePuntoYComa) {
+                                        Text("No se permite el carácter ';'")
+                                    } else if (fabricanteInvalido) {
+                                        Text("El fabricante no puede estar vacío")
+                                    }
                                 },
                                 modifier = Modifier.weight(1f)
                             )
@@ -248,22 +270,23 @@ fun PantallaRepuestos(
                             }
                         }
                     }
-                
-            
-
 
                 // Botones del formulario
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = {
                         val formularioOK = !skuInvalido && sku.isNotEmpty() &&
-                            nombre.isNotEmpty() && marca.isNotBlank() &&
+                            nombre.isNotBlank() && !nombreContienePuntoYComa &&
+                            marca.isNotBlank() && !marcaContienePuntoYComa &&
                             costoNumero != null && costoNumero > 0.0 &&
                             stockNumero != null && stockNumero >= 0 &&
-                            (if (tipoSeleccionado == "ORIGINAL")(garantiaNumero != null && garantiaNumero > 0) 
-                            else(fabricanteGenerico.isNotBlank()))
-                        
+                            (if (tipoSeleccionado == "ORIGINAL") {
+                                garantiaNumero != null && garantiaNumero > 0
+                            } else {
+                                fabricanteGenerico.isNotBlank() && !fabricanteContienePuntoYComa
+                            })
+
                         if (!formularioOK) {
-                            mensajeError = "Corrija los errores del formulario antes de guardar"
+                            mensajeError = "Corrija los errores del formulario antes de guardar (no se permite ';' en textos)."
                         } else {
                             try {
                                 // La fachada fabrica el repuesto, lo registra y guarda repuestos.txt
@@ -278,7 +301,7 @@ fun PantallaRepuestos(
                                     extra2 = if (tipoSeleccionado == "ORIGINAL") certificadoOem else incluyeKit
                                 )
                                 onDatosActualizados() // Solicita a App.kt refrescar la vista
-                                sku = ""; nombre = ""; marca = ""; costo = ""; stock = ""
+                                limpiarFormulario()
                                 mensajeError = null
                                 mostrarFormulario = false
                             } catch (e: Exception) {
@@ -286,14 +309,13 @@ fun PantallaRepuestos(
                             }
                         }
                     }) {
-                    Text("Guardar Repuesto")
+                        Text("Guardar Repuesto")
                     }
-                    OutlinedButton(onClick = {
-                    sku = ""; nombre = ""; marca = ""; costo = ""; stock = ""
-                        }
-                    )
-                    {
-                    Text("Limpiar")
+                    OutlinedButton(onClick = { limpiarFormulario() }) {
+                        Text("Limpiar")
+                    }
+                    OutlinedButton(onClick = { mostrarFormulario = false }) {
+                        Text("Cancelar")
                     }
                 }
             }
@@ -358,11 +380,27 @@ HorizontalDivider()
                     verticalAlignment = Alignment.CenterVertically
                 ){
                 Column(modifier = Modifier.weight(1f)) {
-                Text("[${r.codigoSKU}] ${r.nombre} (${r.marca})", fontWeight = FontWeight.Bold)
-                Text(
-                    "Stock: ${r.stock} | Venta: $${r.calcularPrecioVenta().toLong()}",
-                    style = MaterialTheme.typography.bodySmall
-                )}
+                    Text("[${r.codigoSKU}] ${r.nombre} (${r.marca})", fontWeight = FontWeight.Bold)
+                    // Muestra tipo y atributos propios de la subclase (polimorfismo visible en el catálogo)
+                    val detalleTipo = when (r) {
+                        is RepuestoOriginal ->
+                            "ORIGINAL · Garantía: ${r.garantiaMeses} meses · ${if (r.certificadoOEM) "Certificado OEM" else "Sin OEM"}"
+                        is RepuestoAlternativo ->
+                            "ALTERNATIVO · Fab.: ${r.fabricanteGenerico} · ${if (r.incluyeKitInstalacion) "Incluye Kit" else "Sin Kit"}"
+                        else -> ""
+                    }
+                    if (detalleTipo.isNotEmpty()) {
+                        Text(
+                            text = detalleTipo,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Text(
+                        "Stock: ${r.stock} | Venta: $${r.calcularPrecioVenta().toLong()}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {
                         variacionStock = ""
@@ -506,11 +544,14 @@ HorizontalDivider()
     if (objetivoEditar != null) {
         val editCostoNumero = editCosto.trim().toDoubleOrNull()
         val editGarantiaNumero = editGarantia.trim().toIntOrNull()
-        val editNombreInvalido = editNombre.isBlank()
-        val editMarcaInvalida = editMarca.isBlank()
+        val editNombrePuntoYComa = editNombre.contains(";")
+        val editMarcaPuntoYComa = editMarca.contains(";")
+        val editFabricantePuntoYComa = editTipo == "ALTERNATIVO" && editFabricante.contains(";")
+        val editNombreInvalido = editNombre.isBlank() || editNombrePuntoYComa
+        val editMarcaInvalida = editMarca.isBlank() || editMarcaPuntoYComa
         val editCostoInvalido = editCostoNumero == null || editCostoNumero <= 0.0
         val editGarantiaInvalida = editTipo == "ORIGINAL" && (editGarantiaNumero == null || editGarantiaNumero <= 0)
-        val editFabricanteInvalido = editTipo == "ALTERNATIVO" && editFabricante.isBlank()
+        val editFabricanteInvalido = editTipo == "ALTERNATIVO" && (editFabricante.isBlank() || editFabricantePuntoYComa)
         val editValido = !editNombreInvalido && !editMarcaInvalida && !editCostoInvalido && !editGarantiaInvalida && !editFabricanteInvalido
 
         Dialog(
@@ -558,7 +599,11 @@ HorizontalDivider()
                             label = { Text("Nombre") },
                             singleLine = true,
                             isError = editNombreInvalido,
-                            supportingText = if (editNombreInvalido) { { Text("No puede estar vacío") } } else null,
+                            supportingText = if (editNombrePuntoYComa) {
+                                { Text("No se permite el carácter ';'") }
+                            } else if (editNombreInvalido) {
+                                { Text("No puede estar vacío") }
+                            } else null,
                             modifier = Modifier.weight(1.4f)
                         )
                         OutlinedTextField(
@@ -567,7 +612,11 @@ HorizontalDivider()
                             label = { Text("Marca") },
                             singleLine = true,
                             isError = editMarcaInvalida,
-                            supportingText = if (editMarcaInvalida) { { Text("No puede estar vacía") } } else null,
+                            supportingText = if (editMarcaPuntoYComa) {
+                                { Text("No se permite el carácter ';'") }
+                            } else if (editMarcaInvalida) {
+                                { Text("No puede estar vacía") }
+                            } else null,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -611,7 +660,11 @@ HorizontalDivider()
                                 label = { Text("Fabricante genérico") },
                                 singleLine = true,
                                 isError = editFabricanteInvalido,
-                                supportingText = if (editFabricanteInvalido) { { Text("No puede estar vacío") } } else null,
+                                supportingText = if (editFabricantePuntoYComa) {
+                                    { Text("No se permite el carácter ';'") }
+                                } else if (editFabricanteInvalido) {
+                                    { Text("No puede estar vacío") }
+                                } else null,
                                 modifier = Modifier.weight(1f)
                             )
                             Row(

@@ -1,5 +1,6 @@
-ORIGINAL;SKU-101;Pastillas de Freno Delanteras;Brembo;35000.0;9;24;true
+ORIGINAL;SKU-101;Pastillas de Freno Delanteras;Brembo;35000.0;12;24;true
 ORIGINAL;SKU-102;Amortiguador Trasero Gas;Monroe;48000.0;8;12;true
-ALTERNATIVO;SKU-201;Filtro de Aceite Universal;Mann Filter;7500.0;30;Taiwan Auto Parts;true
+ALTERNATIVO;SKU-201;Filtro de Aceite Universal;Mann Filter;7500.0;28;Taiwan Auto Parts;true
 ALTERNATIVO;SKU-202;Juego de Bujias Iridio;NGK;18000.0;17;MegaPower Corp;false
-ALTERNATIVO;SKU-203;Correa de Distribucion;Gates;15000.0;12;Global Belt Co;true
+ALTERNATIVO;SKU-203;Correa de Distribucion;Gates;15000.0;15;Global Belt Co;true
+ORIGINAL;SKU-1003;Pastillas de freno Moto;Motos.pro;30000.0;93;12;true

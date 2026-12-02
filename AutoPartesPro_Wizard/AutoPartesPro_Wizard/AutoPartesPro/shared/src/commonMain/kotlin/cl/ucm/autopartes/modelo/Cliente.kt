@@ -128,9 +128,13 @@ class Cliente(
             return digito == verificador
         }
 
-        /*
-        * verificacion para formato de telefono (el +56 9 se agrega automatico) se verifica (12345678) que sean 8 numeros
-        * */
+        /**
+         * Verifica que el teléfono ingresado contenga exactamente 8 dígitos numéricos
+         * (el prefijo `+56 9` se agrega automáticamente en la interfaz y fichas).
+         *
+         * @param telefono Cadena con el número telefónico sin prefijo.
+         * @return `true` si cumple el formato de 8 dígitos; `false` en caso contrario.
+         */
         fun validarTelefono(telefono: String): Boolean = Regex("""^\d{8}$""").matches(telefono.trim())
 
     }
