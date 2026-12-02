@@ -12,14 +12,13 @@ import androidx.compose.ui.window.*
 import cl.ucm.autopartes.modelo.Repuesto
 import cl.ucm.autopartes.modelo.RepuestoAlternativo
 import cl.ucm.autopartes.modelo.RepuestoOriginal
-import cl.ucm.autopartes.servicio.AutoPartesPro
-import cl.ucm.autopartes.factory.RepuestoFactory
+import cl.ucm.autopartes.servicio.AutoPartesConexion
 
 private val PATRON_SKU = Regex("""^SKU-\d{3,}$""")
 
 @Composable
 fun PantallaRepuestos(
-    manager: AutoPartesPro,
+    conexion: AutoPartesConexion,
     repuestos: List<Repuesto>,
     onDatosActualizados: () -> Unit
 ) {
@@ -267,18 +266,18 @@ fun PantallaRepuestos(
                             mensajeError = "Corrija los errores del formulario antes de guardar"
                         } else {
                             try {
-                                val nuevo = RepuestoFactory.crearRepuesto(
+                                // La fachada fabrica el repuesto, lo registra y guarda repuestos.txt
+                                conexion.registrarRepuesto(
                                     tipo = tipoSeleccionado,
-                                    sku = sku.trim().uppercase(),
-                                    nombre = nombre.trim(),
-                                    marca = marca.trim(),
+                                    sku = sku,
+                                    nombre = nombre,
+                                    marca = marca,
                                     costo = costoNumero,
                                     stock = stockNumero,
-                                    extra1 = if (tipoSeleccionado == "ORIGINAL") garantiaMeses.trim() else fabricanteGenerico.trim(),
+                                    extra1 = if (tipoSeleccionado == "ORIGINAL") garantiaMeses else fabricanteGenerico,
                                     extra2 = if (tipoSeleccionado == "ORIGINAL") certificadoOem else incluyeKit
                                 )
-                                manager.agregarRepuesto(nuevo)
-                                onDatosActualizados() // Guarda en repuestos.txt y refresca la UI
+                                onDatosActualizados() // Solicita a App.kt refrescar la vista
                                 sku = ""; nombre = ""; marca = ""; costo = ""; stock = ""
                                 mensajeError = null
                                 mostrarFormulario = false
@@ -410,7 +409,8 @@ HorizontalDivider()
                 Button(
                     onClick = {
                         try {
-                            manager.eliminarRepuesto(objetivo.codigoSKU)
+                            // La fachada valida que no tenga ventas, lo elimina y actualiza repuestos.txt
+                            conexion.eliminarRepuesto(objetivo.codigoSKU)
                             mensajeError = null
                             onDatosActualizados()
                         } catch (e: Exception) {
@@ -475,7 +475,8 @@ HorizontalDivider()
                             mensajeError = "No puedes quitar más unidades de las disponibles (stock actual: ${objetivoStock.stock})."
                         } else {
                             try {
-                                val ok = manager.actualizarStockRepuesto(objetivoStock.codigoSKU, variacionInt)
+                                // La fachada aplica la variación de stock y persiste repuestos.txt
+                                val ok = conexion.actualizarStockRepuesto(objetivoStock.codigoSKU, variacionInt)
                                 if (ok) {
                                     onDatosActualizados()
                                     repuestoParaStock = null
@@ -626,15 +627,16 @@ HorizontalDivider()
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = {
-                                if (editValido && editCostoNumero != null) {
+                                if (editCostoNumero != null) {
                                     try {
-                                        manager.actualizarRepuesto(
+                                        // La fachada actualiza el repuesto y guarda repuestos.txt
+                                        conexion.actualizarRepuesto(
                                             sku = objetivoEditar.codigoSKU,
                                             nuevoTipo = editTipo,
-                                            nuevoNombre = editNombre.trim(),
-                                            nuevaMarca = editMarca.trim(),
+                                            nuevoNombre = editNombre,
+                                            nuevaMarca = editMarca,
                                             nuevoCostoBase = editCostoNumero,
-                                            extra1 = if (editTipo == "ORIGINAL") editGarantia.trim() else editFabricante.trim(),
+                                            extra1 = if (editTipo == "ORIGINAL") editGarantia else editFabricante,
                                             extra2 = if (editTipo == "ORIGINAL") editOem else editKit
                                         )
                                         onDatosActualizados()

@@ -7,8 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import cl.ucm.autopartes.modelo.Repuesto
-import cl.ucm.autopartes.servicio.AutoPartesPro
 
 @Composable
 fun PantallaInicio(
@@ -17,7 +15,7 @@ fun PantallaInicio(
     totalVentas: Int,
     piezasVendidas: Int,
     totalRecaudado: Long,
-    onNavegar: (String) -> Unit
+    onNavegar: (String) -> Unit = {}
 ) {
     Text(
         text = "Bienvenido a AutoPartesPro",
@@ -37,40 +35,6 @@ fun PantallaInicio(
         TarjetaInicio("Clientes", totalClientes.toString(), "Particulares y talleres", Modifier.weight(1f))
         TarjetaInicio("Boletas", totalVentas.toString(), "$piezasVendidas piezas vendidas", Modifier.weight(1f))
         TarjetaInicio("Recaudado", "$$totalRecaudado", "Con descuentos", Modifier.weight(1f))
-    }
-
-    Text(
-        text = "Accesos rápidos",
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold
-    )
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Aquí usamos onNavegar(...) para avisarle a App.kt que cambie de pestaña
-        Button(onClick = { onNavegar("REPUESTOS") }, modifier = Modifier.weight(1f)) {
-            Text("Gestionar Repuestos")
-        }
-        Button(onClick = { onNavegar("CLIENTES") }, modifier = Modifier.weight(1f)) {
-            Text("Gestionar Clientes")
-        }
-        Button(onClick = { onNavegar("VENTAS") }, modifier = Modifier.weight(1f)) {
-            Text("Registrar / Ver Ventas")
-        }
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(onClick = { /* Próxima sesión */ }, modifier = Modifier.weight(1f)) {
-            Text("Buscar Repuesto por SKU (Nueva ventana)")
-        }
-        OutlinedButton(onClick = { /* Próxima sesión */ }, modifier = Modifier.weight(1f)) {
-            Text("Buscar Cliente por RUT (Nueva ventana)")
-        }
     }
 }
 

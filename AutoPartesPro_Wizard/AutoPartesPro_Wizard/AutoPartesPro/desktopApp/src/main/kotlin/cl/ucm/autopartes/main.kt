@@ -11,7 +11,7 @@ import cl.ucm.autopartes.modelo.Repuesto
 import cl.ucm.autopartes.modelo.RepuestoAlternativo
 import cl.ucm.autopartes.modelo.RepuestoOriginal
 import cl.ucm.autopartes.modelo.Venta
-import cl.ucm.autopartes.servicio.AutoPartesPro
+import cl.ucm.autopartes.servicio.AutoPartesConexion
 import java.io.File
 
 /**
@@ -167,22 +167,12 @@ private fun resolverCarpetaDatos(): File {
 }
 
 fun main() = application {
-    // 1. Crear repositorio de archivos y gestor de negocio en memoria
+    // 1. Crea el repositorio de archivos JVM y la fachada de conexión (Patrón Facade)
     val repositorio = RepositorioArchivoAutoPartes(resolverCarpetaDatos())
-    val manager = AutoPartesPro()
+    val conexion = AutoPartesConexion(repositorio)
 
-    // 2. Cargar datos iniciales desde datos/*.txt
-    for (r in repositorio.cargarRepuestos()) {
-        manager.agregarRepuesto(r)
-    }
-    for (c in repositorio.cargarClientes()) {
-        manager.agregarCliente(c)
-    }
-    val mapaClientes = manager.listarClientes().associateBy { Cliente.normalizarRut(it.rut) }
-    val mapaRepuestos = manager.listarRepuestos().associateBy { it.codigoSKU }
-    for (v in repositorio.cargarVentas(mapaClientes, mapaRepuestos)) {
-        manager.cargarVentaInicial(v)
-    }
+    // 2. La fachada coordina la carga inicial de repuestos, clientes y ventas desde datos/*.txt
+    conexion.cargarDatosIniciales()
 
     val windowState = rememberWindowState(width = 1080.dp, height = 740.dp)
     Window(
@@ -191,10 +181,9 @@ fun main() = application {
         title = "AutoPartesPro",
         icon = logoPainter()
     ) {
-        // Próximo paso: pasarle manager y repositorio a App(manager, repositorio)
+        // La UI recibe únicamente la fachada AutoPartesConexion, desacoplada de archivos y fábrica
         App(
-            manager = manager,
-            repositorio = repositorio,
+            conexion = conexion,
             onSalir = ::exitApplication
         )
     }

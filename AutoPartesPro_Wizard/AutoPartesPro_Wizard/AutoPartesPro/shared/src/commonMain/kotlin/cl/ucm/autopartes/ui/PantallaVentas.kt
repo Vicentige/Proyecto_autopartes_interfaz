@@ -12,20 +12,20 @@ import androidx.compose.ui.unit.dp
 import cl.ucm.autopartes.modelo.Cliente
 import cl.ucm.autopartes.modelo.Repuesto
 import cl.ucm.autopartes.modelo.Venta
-import cl.ucm.autopartes.servicio.AutoPartesPro
+import cl.ucm.autopartes.servicio.AutoPartesConexion
 import androidx.compose.ui.window.PopupProperties
 import kotlin.math.roundToLong
 
 @Composable
 fun PantallaVentas(
-    manager: AutoPartesPro,
+    conexion: AutoPartesConexion,
     repuestos: List<Repuesto>,
     clientes: List<Cliente>,
     ventas: List<Venta>,
     onDatosActualizados: () -> Unit
 ) {
     // --- 1. Estados principales de la pantalla ---
-    // Alterna entre la vista del punto de venta (false) y el historial de compras (true)
+    // Alterna entre la vista del punto de venta (false) y el historial de Venta (true)
     var verHistorial by remember { mutableStateOf(false) }
 
     // Estados de búsqueda para repuestos, clientes e historial
@@ -49,7 +49,7 @@ fun PantallaVentas(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = if (verHistorial) "Historial de Compras" else "Punto de Venta",
+            text = if (verHistorial) "Historial de Venta" else "Punto de Venta",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -323,9 +323,9 @@ fun PantallaVentas(
                                 mensajeError = "El carrito está vacío. Agrega al menos un repuesto."
                             } else {
                                 try {
-                                    // Procesa la venta en AutoPartesPro (descuenta stock y crea los registros)
-                                    val ventasCreadas = manager.registrarVenta(cli, carrito)
-                                    // Guarda repuestos.txt y ventas.txt y actualiza todas las pantallas
+                                    // La fachada procesa el carrito, descuenta stock y guarda ventas.txt + repuestos.txt
+                                    val ventasCreadas = conexion.registrarVentaCarrito(cli, carrito)
+                                    // Solicita a App.kt refrescar las pantallas con el nuevo estado
                                     onDatosActualizados()
                                     // Genera una única boleta unificada con todos los productos del carrito
                                     boletaAMostrar = Venta.generarBoletaConjunta(ventasCreadas)
@@ -357,14 +357,14 @@ fun PantallaVentas(
             }
         }
     } else {
-        // ==================== VISTA B: HISTORIAL DE COMPRAS ====================
+        // ==================== VISTA B: HISTORIAL DE VENTAS ====================
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Total recaudado: $${manager.montoTotalRecaudado().roundToLong()}",
+                "Total recaudado: $${conexion.montoTotalRecaudado().roundToLong()}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -462,12 +462,16 @@ fun PantallaVentas(
             confirmButton = {
                 Button(
                     onClick = {
-                        // Anula la venta, restituye el stock en memoria y guarda los .txt
-                        val ok = manager.anularVenta(objetivoAnular.idVenta)
-                        if (ok) {
-                            onDatosActualizados()
-                        } else {
-                            mensajeError = "No se pudo anular la venta #${objetivoAnular.idVenta}."
+                        try {
+                            // La fachada anula la venta, devuelve stock y guarda ventas.txt + repuestos.txt
+                            val ok = conexion.anularVenta(objetivoAnular.idVenta)
+                            if (ok) {
+                                onDatosActualizados()
+                            } else {
+                                mensajeError = "No se pudo anular la venta #${objetivoAnular.idVenta}."
+                            }
+                        } catch (e: Exception) {
+                            mensajeError = e.message
                         }
                         ventaAAnular = null
                     },

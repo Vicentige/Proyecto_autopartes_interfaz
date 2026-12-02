@@ -10,11 +10,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import cl.ucm.autopartes.modelo.Cliente
-import cl.ucm.autopartes.servicio.AutoPartesPro
+import cl.ucm.autopartes.servicio.AutoPartesConexion
 
 @Composable
 fun PantallaClientes(
-    manager: AutoPartesPro,
+    conexion: AutoPartesConexion,
     clientes: List<Cliente>,
     onDatosActualizados: () -> Unit
 ) {
@@ -153,16 +153,14 @@ fun PantallaClientes(
                                 mensajeError = "Revisa los campos: RUT válido (con guión), nombre y teléfono de 8 dígitos son obligatorios."
                             } else {
                                 try {
-                                    // Crea el cliente (asigna DescuentoTaller o DescuentoParticular automáticamente)
-                                    val nuevoCliente = Cliente(
-                                        rut = rut.trim(),
-                                        nombre = nombre.trim(),
-                                        telefono = telefono.trim(),
+                                    // La fachada crea el cliente (con su Strategy), valida RUT único y guarda clientes.txt
+                                    conexion.registrarCliente(
+                                        rut = rut,
+                                        nombre = nombre,
+                                        telefono = telefono,
                                         esTallerMecanico = esTallerMecanico
                                     )
-                                    // Valida que el RUT no exista ya (incluso con o sin puntos) y lo agrega
-                                    manager.agregarCliente(nuevoCliente)
-                                    // Guarda en clientes.txt y avisa a App.kt que redibuje las pantallas
+                                    // Avisa a App.kt para que redibuje las pantallas con los nuevos datos
                                     onDatosActualizados()
                                     // Limpia el formulario y cierra el diálogo
                                     rut = ""; nombre = ""; telefono = ""; esTallerMecanico = false
@@ -332,14 +330,13 @@ fun PantallaClientes(
                         Button(
                             onClick = {
                                 try {
-                                    // Actualiza los datos y la estrategia del cliente en AutoPartesPro
-                                    manager.actualizarCliente(
+                                    // La fachada actualiza datos/estrategia y persiste clientes.txt
+                                    conexion.actualizarCliente(
                                         rut = objetivoEditar.rut,
-                                        nuevoNombre = editNombre.trim(),
-                                        nuevoTelefono = editTelefono.trim(),
+                                        nuevoNombre = editNombre,
+                                        nuevoTelefono = editTelefono,
                                         esTallerMecanico = editEsTaller
                                     )
-                                    // Persiste los cambios en clientes.txt y refresca la vista
                                     onDatosActualizados()
                                     clienteAEditar = null
                                 } catch (e: Exception) {
@@ -372,8 +369,8 @@ fun PantallaClientes(
                 Button(
                     onClick = {
                         try {
-                            // AutoPartesPro bloquea el borrado si el cliente tiene ventas registradas
-                            manager.eliminarCliente(objetivoEliminar.rut)
+                            // La fachada valida historial, elimina al cliente y sincroniza clientes.txt
+                            conexion.eliminarCliente(objetivoEliminar.rut)
                             onDatosActualizados()
                         } catch (e: Exception) {
                             mensajeError = e.message

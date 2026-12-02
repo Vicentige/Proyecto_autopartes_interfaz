@@ -17,12 +17,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import cl.ucm.autopartes.servicio.AutoPartesPro
-import cl.ucm.autopartes.datos.RepositorioAutoPartes
+import cl.ucm.autopartes.servicio.AutoPartesConexion
 import cl.ucm.autopartes.ui.*
 import cl.ucm.autopartes.resources.Res
 import cl.ucm.autopartes.resources.logo
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.imageResource
 
 private val ColoresClaros = lightColorScheme(
@@ -47,8 +45,7 @@ private val ColoresOscuros = darkColorScheme(
 
 @Composable
 fun App(
-    manager: AutoPartesPro,
-    repositorio: RepositorioAutoPartes? = null,
+    conexion: AutoPartesConexion,
     onSalir: () -> Unit = {}
 ) {
     
@@ -57,18 +54,17 @@ fun App(
     // Controla qué botón de la barra se ve activo
     var seccionActual by remember { mutableStateOf("INICIO") }
 
+    // Contador reactivo: al incrementarse, Compose vuelve a leer las listas desde la fachada
     var versionDatos by remember { mutableStateOf(0) }
 
-    val guardarYRefrescar: () -> Unit = {
-        repositorio?.guardarRepuestos(manager.listarRepuestos())
-        repositorio?.guardarClientes(manager.listarClientes())
-        repositorio?.guardarVentas(manager.listarVentas())
-        versionDatos++ 
+    // La UI solo solicita redibujar; el guardado en archivos ya ocurre dentro de AutoPartesConexion
+    val refrescarVista: () -> Unit = {
+        versionDatos++
     }
 
-    val repuestos = remember(versionDatos) { manager.listarRepuestos() }
-    val clientes = remember(versionDatos) { manager.listarClientes() }
-    val ventas = remember(versionDatos) { manager.listarVentas() }
+    val repuestos = remember(versionDatos) { conexion.listarRepuestos() }
+    val clientes = remember(versionDatos) { conexion.listarClientes() }
+    val ventas = remember(versionDatos) { conexion.listarVentas() }
     
     MaterialTheme(
         colorScheme = if (usarTemaOscuro) ColoresOscuros else ColoresClaros
@@ -184,27 +180,27 @@ fun App(
                             "INICIO" -> PantallaInicio(
                                 totalRepuestos = repuestos.size,
                                 totalClientes = clientes.size,
-                                totalVentas = manager.cantidadTotalVentas(),
-                                piezasVendidas = manager.cantidadTotalPiezasVendidas(),
-                                totalRecaudado = manager.montoTotalRecaudado().toLong(),
+                                totalVentas = conexion.cantidadTotalVentas(),
+                                piezasVendidas = conexion.cantidadTotalPiezasVendidas(),
+                                totalRecaudado = conexion.montoTotalRecaudado().toLong(),
                                 onNavegar = { nuevaSeccion -> seccionActual = nuevaSeccion }
                             )
                             "REPUESTOS" -> PantallaRepuestos(
-                                    manager = manager,
-                                    repuestos = repuestos,
-                                    onDatosActualizados = guardarYRefrescar
-                                )
+                                conexion = conexion,
+                                repuestos = repuestos,
+                                onDatosActualizados = refrescarVista
+                            )
                             "CLIENTES" -> PantallaClientes(
-                                manager = manager,
+                                conexion = conexion,
                                 clientes = clientes,
-                                onDatosActualizados = guardarYRefrescar
+                                onDatosActualizados = refrescarVista
                             )
                             "VENTAS" -> PantallaVentas(
-                                manager = manager,
+                                conexion = conexion,
                                 repuestos = repuestos,
                                 clientes = clientes,
                                 ventas = ventas,
-                                onDatosActualizados = guardarYRefrescar
+                                onDatosActualizados = refrescarVista
                             )
                         }
                     }
