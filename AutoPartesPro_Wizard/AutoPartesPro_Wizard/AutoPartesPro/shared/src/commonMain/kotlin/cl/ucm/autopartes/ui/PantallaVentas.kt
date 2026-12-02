@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.ucm.autopartes.modelo.Cliente
 import cl.ucm.autopartes.modelo.Repuesto
@@ -36,6 +37,8 @@ fun PantallaVentas(
     // Cliente elegido para la compra actual y mapa inmutable del carrito (Repuesto -> Cantidad)
     var clienteSeleccionado by remember { mutableStateOf<Cliente?>(null) }
     var carrito by remember { mutableStateOf<Map<Repuesto, Int>>(emptyMap()) }
+    // Texto editable de cantidad por SKU para permitir escribir manualmente sin perder foco ni romper límites
+    var textosCantidad by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     // Estados para popups: boleta generada, venta a anular y mensajes de advertencia
     var boletaAMostrar by remember { mutableStateOf<String?>(null) }
@@ -127,7 +130,9 @@ fun PantallaVentas(
                                 Button(
                                     onClick = {
                                         if (disponibles > 0) {
-                                            carrito = carrito + (r to (enCarrito + 1))
+                                            val nuevaCantidad = enCarrito + 1
+                                            carrito = carrito + (r to nuevaCantidad)
+                                            textosCantidad = textosCantidad + (r.codigoSKU to nuevaCantidad.toString())
                                         }
                                     },
                                     enabled = disponibles > 0
@@ -250,39 +255,80 @@ fun PantallaVentas(
                         } else {
                             carrito.forEach { (repuesto, cantidad) ->
                                 val subtotalItem = (repuesto.calcularPrecioVenta() * cantidad).roundToLong()
-                                Row(
+                                val textoCantidad = textosCantidad[repuesto.codigoSKU] ?: cantidad.toString()
+                                val numeroEscrito = textoCantidad.toIntOrNull()
+                                val cantidadFueraDeLimite = numeroEscrito == null || numeroEscrito !in 1..repuesto.stock
+
+                                Column(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(repuesto.nombre, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                                        Text("[${repuesto.codigoSKU}] $$subtotalItem", style = MaterialTheme.typography.bodySmall)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(repuesto.nombre, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                            Text("[${repuesto.codigoSKU}] $$subtotalItem", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        // Botón para restar 1 unidad (si llega a 0, lo quita del carrito)
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (cantidad > 1) {
+                                                    val nueva = cantidad - 1
+                                                    carrito = carrito + (repuesto to nueva)
+                                                    textosCantidad = textosCantidad + (repuesto.codigoSKU to nueva.toString())
+                                                } else {
+                                                    carrito = carrito - repuesto
+                                                    textosCantidad = textosCantidad - repuesto.codigoSKU
+                                                }
+                                            },
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                        ) { Text("-") }
+
+                                        // Campo numérico editable: permite escribir la cantidad validando 1..stock
+                                        OutlinedTextField(
+                                            value = textoCantidad,
+                                            onValueChange = { entrada ->
+                                                val soloDigitos = entrada.filter { it.isDigit() }
+                                                textosCantidad = textosCantidad + (repuesto.codigoSKU to soloDigitos)
+                                                val valor = soloDigitos.toIntOrNull()
+                                                if (valor != null && valor in 1..repuesto.stock) {
+                                                    carrito = carrito + (repuesto to valor)
+                                                }
+                                            },
+                                            singleLine = true,
+                                            isError = cantidadFueraDeLimite,
+                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                                textAlign = TextAlign.Center,
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            modifier = Modifier.width(68.dp)
+                                        )
+
+                                        // Botón para sumar 1 unidad (solo si hay stock disponible)
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (repuesto.tieneStockSuficiente(cantidad + 1)) {
+                                                    val nueva = cantidad + 1
+                                                    carrito = carrito + (repuesto to nueva)
+                                                    textosCantidad = textosCantidad + (repuesto.codigoSKU to nueva.toString())
+                                                }
+                                            },
+                                            enabled = repuesto.tieneStockSuficiente(cantidad + 1),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                        ) { Text("+") }
                                     }
-                                    // Botón para restar 1 unidad (si llega a 0, lo quita del carrito)
-                                    OutlinedButton(
-                                        onClick = {
-                                            carrito = if (cantidad > 1) {
-                                                carrito + (repuesto to (cantidad - 1))
-                                            } else {
-                                                carrito - repuesto
-                                            }
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                                    ) { Text("-") }
 
-                                    Text("$cantidad", fontWeight = FontWeight.Bold)
-
-                                    // Botón para sumar 1 unidad (solo si hay stock disponible)
-                                    OutlinedButton(
-                                        onClick = {
-                                            if (repuesto.tieneStockSuficiente(cantidad + 1)) {
-                                                carrito = carrito + (repuesto to (cantidad + 1))
-                                            }
-                                        },
-                                        enabled = repuesto.tieneStockSuficiente(cantidad + 1),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                                    ) { Text("+") }
+                                    // Aviso contextual inmediato si el número escrito excede el stock o es 0/vacío
+                                    if (cantidadFueraDeLimite) {
+                                        Text(
+                                            text = "Cantidad inválida (disponible: 1 a ${repuesto.stock} en stock)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -317,10 +363,16 @@ fun PantallaVentas(
                     Button(
                         onClick = {
                             val cli = clienteSeleccionado
+                            val hayCantidadesInvalidas = carrito.any { (rep, cant) ->
+                                val n = (textosCantidad[rep.codigoSKU] ?: cant.toString()).toIntOrNull()
+                                n == null || n !in 1..rep.stock
+                            }
                             if (cli == null) {
                                 mensajeError = "Debes seleccionar un cliente antes de confirmar la compra."
                             } else if (carrito.isEmpty()) {
                                 mensajeError = "El carrito está vacío. Agrega al menos un repuesto."
+                            } else if (hayCantidadesInvalidas) {
+                                mensajeError = "Revisa las cantidades del carrito: cada producto debe tener entre 1 y su stock disponible."
                             } else {
                                 try {
                                     // La fachada procesa el carrito, descuenta stock y guarda ventas.txt + repuestos.txt
@@ -331,6 +383,7 @@ fun PantallaVentas(
                                     boletaAMostrar = Venta.generarBoletaConjunta(ventasCreadas)
                                     // Limpia el punto de venta para la siguiente compra
                                     carrito = emptyMap()
+                                    textosCantidad = emptyMap()
                                     clienteSeleccionado = null
                                 } catch (e: Exception) {
                                     mensajeError = e.message
@@ -345,6 +398,7 @@ fun PantallaVentas(
                     OutlinedButton(
                         onClick = {
                             carrito = emptyMap()
+                            textosCantidad = emptyMap()
                             clienteSeleccionado = null
                             busquedaCliente = ""
                         },

@@ -22,8 +22,10 @@ fun PantallaRepuestos(
     repuestos: List<Repuesto>,
     onDatosActualizados: () -> Unit
 ) {
-    // 1. Estados del buscador y del formulario (guardan lo que el usuario escribe)
+    // 1. Estados del buscador, filtro por tipo y del formulario
     var busqueda by remember { mutableStateOf("") }
+    // Alterna entre "CUALQUIERA", "ORIGINAL" y "ALTERNATIVO"
+    var filtroTipo by remember { mutableStateOf("CUALQUIERA") }
     var tipoSeleccionado by remember { mutableStateOf("ORIGINAL") }
     var sku by remember { mutableStateOf("") }
     var nombre by remember { mutableStateOf("") }
@@ -44,13 +46,11 @@ fun PantallaRepuestos(
     var editMarca by remember { mutableStateOf("") }
     var editCosto by remember { mutableStateOf("") }
     var editGarantia by remember { mutableStateOf("12") }
-    var editOem by remember { mutableStateOf(false) }
     var editFabricante by remember { mutableStateOf("") }
     var editKit by remember { mutableStateOf(false) }
-    
-    // Campos que cambian según si es ORIGINAL o ALTERNATIVO
+
+    // Campos que cambian según si es ORIGINAL (siempre OEM) o ALTERNATIVO
     var garantiaMeses by remember { mutableStateOf("12") }
-    var certificadoOem by remember { mutableStateOf(false) }
     var fabricanteGenerico by remember { mutableStateOf("") }
     var incluyeKit by remember { mutableStateOf(false) }
     var mostrarFormulario by remember { mutableStateOf(false) }
@@ -79,7 +79,6 @@ fun PantallaRepuestos(
         costo = ""
         stock = ""
         garantiaMeses = "12"
-        certificadoOem = false
         fabricanteGenerico = ""
         incluyeKit = false
     }
@@ -231,6 +230,7 @@ fun PantallaRepuestos(
 
                         // Campos que cambian dinámicamente según el botón elegido arriba
                         if (tipoSeleccionado == "ORIGINAL") {
+                            // Un repuesto ORIGINAL ya implica certificación OEM automáticamente
                             OutlinedTextField(
                                 value = garantiaMeses,
                                 onValueChange = { garantiaMeses = it },
@@ -244,10 +244,6 @@ fun PantallaRepuestos(
                                 },
                                 modifier = Modifier.weight(1f)
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = certificadoOem, onCheckedChange = { certificadoOem = it })
-                                Text("OEM")
-                            }
                         } else {
                             OutlinedTextField(
                                 value = fabricanteGenerico,
@@ -298,7 +294,7 @@ fun PantallaRepuestos(
                                     costo = costoNumero,
                                     stock = stockNumero,
                                     extra1 = if (tipoSeleccionado == "ORIGINAL") garantiaMeses else fabricanteGenerico,
-                                    extra2 = if (tipoSeleccionado == "ORIGINAL") certificadoOem else incluyeKit
+                                    extra2 = if (tipoSeleccionado == "ORIGINAL") true else incluyeKit
                                 )
                                 onDatosActualizados() // Solicita a App.kt refrescar la vista
                                 limpiarFormulario()
@@ -325,30 +321,42 @@ fun PantallaRepuestos(
 
     
 HorizontalDivider()
-    if (mensajeError != null) {
-        AlertDialog(
-            onDismissRequest = { mensajeError = null },
-            title = {
-                Text("Advertencia", color = MaterialTheme.colorScheme.error)
-            },
-            text = {
-                Text(mensajeError!!)
-            },
-            confirmButton = {
-                Button(onClick = { mensajeError = null }) {
-                    Text("Entendido")
-                }
-            }
-        )
-    }
 
-    // 3. Buscador y Lista visual de ejemplo
+    // 3. Barra del catálogo: título + botón filtro cíclico (Cualquiera / Original / Alternativo) + buscador
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Catálogo Actual", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Catálogo Actual", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+
+            // Alterna el filtro en ciclo: CUALQUIERA -> ORIGINAL -> ALTERNATIVO -> CUALQUIERA
+            val alternarFiltroTipo = {
+                filtroTipo = when (filtroTipo) {
+                    "CUALQUIERA" -> "ORIGINAL"
+                    "ORIGINAL" -> "ALTERNATIVO"
+                    else -> "CUALQUIERA"
+                }
+            }
+            val etiquetaFiltro = when (filtroTipo) {
+                "ORIGINAL" -> "Tipo: Original"
+                "ALTERNATIVO" -> "Tipo: Alternativo"
+                else -> "Tipo: Cualquiera"
+            }
+            if (filtroTipo == "CUALQUIERA") {
+                OutlinedButton(onClick = alternarFiltroTipo) {
+                    Text(etiquetaFiltro)
+                }
+            } else {
+                Button(onClick = alternarFiltroTipo) {
+                    Text(etiquetaFiltro)
+                }
+            }
+        }
         OutlinedTextField(
             value = busqueda,
             onValueChange = { busqueda = it },
@@ -358,15 +366,28 @@ HorizontalDivider()
         )
     }
 
-    // Ejemplos visuales de cómo se verán las filas del catálogo
-    val repuestosFiltrados = repuestos.filter {r -> 
+    // Filtra simultáneamente por el tipo seleccionado y el texto de búsqueda
+    val repuestosFiltrados = repuestos.filter { r ->
+        val coincideTipo = when (filtroTipo) {
+            "ORIGINAL" -> r is RepuestoOriginal
+            "ALTERNATIVO" -> r is RepuestoAlternativo
+            else -> true
+        }
         val q = busqueda.trim()
-        q.isEmpty() || 
-        r.codigoSKU.contains(q, ignoreCase = true) ||
-        r.nombre.contains(q, ignoreCase = true) ||
-        r.marca.contains(q, ignoreCase = true)
+        val coincideTexto = q.isEmpty() ||
+            r.codigoSKU.contains(q, ignoreCase = true) ||
+            r.nombre.contains(q, ignoreCase = true) ||
+            r.marca.contains(q, ignoreCase = true)
+        coincideTipo && coincideTexto
     }
-    
+
+    if (repuestosFiltrados.isEmpty()) {
+        Text(
+            text = "No se encontraron repuestos que coincidan con el filtro actual.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+
     repuestosFiltrados.forEach { r ->
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -384,7 +405,7 @@ HorizontalDivider()
                     // Muestra tipo y atributos propios de la subclase (polimorfismo visible en el catálogo)
                     val detalleTipo = when (r) {
                         is RepuestoOriginal ->
-                            "ORIGINAL · Garantía: ${r.garantiaMeses} meses · ${if (r.certificadoOEM) "Certificado OEM" else "Sin OEM"}"
+                            "ORIGINAL (OEM) · Garantía: ${r.garantiaMeses} meses"
                         is RepuestoAlternativo ->
                             "ALTERNATIVO · Fab.: ${r.fabricanteGenerico} · ${if (r.incluyeKitInstalacion) "Incluye Kit" else "Sin Kit"}"
                         else -> ""
@@ -414,7 +435,6 @@ HorizontalDivider()
                             is RepuestoOriginal -> {
                                 editTipo = "ORIGINAL"
                                 editGarantia = r.garantiaMeses.toString()
-                                editOem = r.certificadoOEM
                                 editFabricante = ""
                                 editKit = false
                             }
@@ -423,7 +443,6 @@ HorizontalDivider()
                                 editFabricante = r.fabricanteGenerico
                                 editKit = r.incluyeKitInstalacion
                                 editGarantia = "12"
-                                editOem = false
                             }
                         }
                         repuestoAEditar = r
@@ -637,6 +656,7 @@ HorizontalDivider()
                         )
 
                         if (editTipo == "ORIGINAL") {
+                            // Un repuesto ORIGINAL es OEM por definición (no requiere checkbox)
                             OutlinedTextField(
                                 value = editGarantia,
                                 onValueChange = { editGarantia = it },
@@ -646,13 +666,6 @@ HorizontalDivider()
                                 supportingText = if (editGarantiaInvalida) { { Text("Debe ser > 0") } } else null,
                                 modifier = Modifier.weight(1f)
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(top = 8.dp)
-                            ) {
-                                Checkbox(checked = editOem, onCheckedChange = { editOem = it })
-                                Text("OEM")
-                            }
                         } else {
                             OutlinedTextField(
                                 value = editFabricante,
@@ -690,7 +703,7 @@ HorizontalDivider()
                                             nuevaMarca = editMarca,
                                             nuevoCostoBase = editCostoNumero,
                                             extra1 = if (editTipo == "ORIGINAL") editGarantia else editFabricante,
-                                            extra2 = if (editTipo == "ORIGINAL") editOem else editKit
+                                            extra2 = if (editTipo == "ORIGINAL") true else editKit
                                         )
                                         onDatosActualizados()
                                         repuestoAEditar = null
@@ -710,5 +723,23 @@ HorizontalDivider()
                 }
             }
         }
+    }
+
+    // Popup de advertencia al final del composable para renderizarse siempre encima de otros diálogos
+    if (mensajeError != null) {
+        AlertDialog(
+            onDismissRequest = { mensajeError = null },
+            title = {
+                Text("Advertencia", color = MaterialTheme.colorScheme.error)
+            },
+            text = {
+                Text(mensajeError!!)
+            },
+            confirmButton = {
+                Button(onClick = { mensajeError = null }) {
+                    Text("Entendido")
+                }
+            }
+        )
     }
 }

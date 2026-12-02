@@ -38,8 +38,8 @@ Las tiendas y mesones de venta de repuestos automotrices suelen gestionar su inv
   * **Gráfico de barras horizontales "Top Repuestos Más Vendidos" (Top 5):** calcula y escala proporcionalmente las piezas con mayor volumen de ventas completadas.
   * Cambio dinámico entre **Tema Oscuro / Tema Claro** y botón de salida controlada desde la barra superior.
 * **Gestión de Repuestos (`PantallaRepuestos`):**
-  * **Create:** Diálogo modal para registrar repuestos **Originales** (garantía en meses, certificado OEM) o **Alternativos** (fabricante genérico, kit de instalación), con validación en vivo de formato SKU (`SKU-XXX`), costo base positivo, stock `>= 0`, bloqueo del carácter `;` y botones Guardar / Limpiar / Cancelar.
-  * **Read:** Listado reactivo con búsqueda en tiempo real por SKU, nombre o marca, mostrando el tipo (`ORIGINAL` / `ALTERNATIVO`), sus atributos polimórficos (garantía/OEM o fabricante/kit), stock y precio de venta calculado.
+  * **Create:** Diálogo modal para registrar repuestos **Originales (OEM automático)** (garantía en meses) o **Alternativos** (fabricante genérico, kit de instalación), con validación en vivo de formato SKU (`SKU-XXX`), costo base positivo, stock `>= 0`, bloqueo del carácter `;` y botones Guardar / Limpiar / Cancelar.
+  * **Read:** Listado reactivo con botón filtro cíclico por tipo (**Cualquiera / Original / Alternativo**) y búsqueda en tiempo real por SKU, nombre o marca, mostrando el tipo (`ORIGINAL (OEM)` / `ALTERNATIVO`), atributos polimórficos, stock y precio de venta calculado.
   * **Update:** Diálogo dedicado para variar stock (`+N` / `-N` impidiendo saldo negativo) y diálogo de edición completa de atributos y tipo (`ORIGINAL` ↔ `ALTERNATIVO`) conservando SKU y stock.
   * **Delete:** Eliminación con confirmación previa e integridad referencial (bloquea el borrado si existen ventas asociadas).
 * **Gestión de Clientes (`PantallaClientes`):**
@@ -48,7 +48,7 @@ Las tiendas y mesones de venta de repuestos automotrices suelen gestionar su inv
   * **Update:** Edición de nombre, teléfono y cambio dinámico de convenio comercial (`Particular` ↔ `Taller Mecánico`) en ejecución.
   * **Delete:** Eliminación con confirmación previa y bloqueo si el cliente posee historial de compras.
 * **Punto de Venta e Historial (`PantallaVentas`):**
-  * **Create:** Carrito de compras en 2 columnas con control de stock disponible en vivo, buscador de clientes con menú desplegable sin pérdida de foco, cálculo automático de descuentos según Strategy y emisión de **boleta conjunta unificada**.
+  * **Create:** Carrito de compras en 2 columnas con botones `-`/`+` y **campo numérico editable validado contra el stock disponible**, buscador de clientes con menú desplegable sin pérdida de foco, cálculo automático de descuentos según Strategy y emisión de **boleta conjunta unificada**.
   * **Read:** Historial de compras con total recaudado, buscador por ID/cliente/repuesto y visor de comprobante individual.
   * **Delete / Anulación:** Anulación de ventas con diálogo de confirmación, restituyendo automáticamente las unidades al stock y actualizando los archivos locales.
 
@@ -129,12 +129,8 @@ AutoPartesPro/
         │           ├── PantallaRepuestos.kt
         │           ├── PantallaClientes.kt
         │           └── PantallaVentas.kt
-        ├── jvmMain/kotlin/cl/ucm/autopartes/
-        │   └── Platform.jvm.kt               # Implementación actual JVM (java.time.LocalDate)
-        ├── commonTest/kotlin/cl/ucm/autopartes/
-        │   └── SharedCommonTest.kt           # Pruebas unitarias (patrones, validaciones, Top 5, rollback)
-        └── jvmTest/kotlin/cl/ucm/autopartes/
-            └── SharedLogicDesktopTest.kt     # Pruebas unitarias específicas JVM (fecha actual)
+        └── jvmMain/kotlin/cl/ucm/autopartes/
+            └── Platform.jvm.kt               # Implementación actual JVM (java.time.LocalDate)
 ```
 
 ---
@@ -356,10 +352,4 @@ Los datos se almacenan en archivos de texto plano delimitados por punto y coma (
 
 ```bash
 ./gradlew :desktopApp:run
-```
-
-### Ejecutar pruebas unitarias (7 tests de patrones, validaciones, Top 5 y rollback)
-
-```powershell
-.\gradlew.bat :shared:jvmTest
 ```

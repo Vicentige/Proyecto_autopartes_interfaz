@@ -27,7 +27,8 @@ object RepuestoFactory {
                 costoBase = costo,
                 stock = stock,
                 garantiaMeses = extra1.toIntOrNull() ?: 12,
-                certificadoOEM = extra2
+                // Todo repuesto ORIGINAL es OEM por definición (Original Equipment Manufacturer)
+                certificadoOEM = true
             )
             "ALTERNATIVO" -> RepuestoAlternativo(
                 codigoSKU = sku,

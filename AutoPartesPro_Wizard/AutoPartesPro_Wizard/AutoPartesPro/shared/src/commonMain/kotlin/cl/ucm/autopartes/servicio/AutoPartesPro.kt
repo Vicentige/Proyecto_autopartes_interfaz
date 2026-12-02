@@ -251,6 +251,11 @@ class AutoPartesPro(
         val venta = buscarVenta(idVenta) ?: return false
         val fueAnulada = venta.anularVenta()
         if (fueAnulada) {
+            // Si el repuesto fue editado (instancia reemplazada), también devuelve el stock al objeto vigente
+            val repuestoVigente = buscarRepuesto(venta.repuesto.codigoSKU)
+            if (repuestoVigente != null && repuestoVigente !== venta.repuesto) {
+                repuestoVigente.actualizarStock(venta.cantidad)
+            }
             ventas.remove(venta)
         }
         return fueAnulada

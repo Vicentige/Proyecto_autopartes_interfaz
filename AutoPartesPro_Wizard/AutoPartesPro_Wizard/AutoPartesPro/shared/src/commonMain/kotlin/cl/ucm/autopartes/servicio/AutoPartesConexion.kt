@@ -382,6 +382,11 @@ class AutoPartesConexion(
             } catch (e: Exception) {
                 if (ventaPrevia != null) {
                     ventaPrevia.procesarVenta()
+                    // Si el repuesto vigente es otra instancia (por una edición previa), revierte también su stock
+                    val repuestoVigente = manager.buscarRepuesto(ventaPrevia.repuesto.codigoSKU)
+                    if (repuestoVigente != null && repuestoVigente !== ventaPrevia.repuesto) {
+                        repuestoVigente.actualizarStock(-ventaPrevia.cantidad)
+                    }
                     manager.cargarVentaInicial(ventaPrevia)
                 }
                 try {
