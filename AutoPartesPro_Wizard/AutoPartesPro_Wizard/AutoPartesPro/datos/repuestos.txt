@@ -1,6 +1,47 @@
-ORIGINAL;SKU-101;Pastillas de Freno Delanteras;Brembo;35000.0;12;24;true
-ORIGINAL;SKU-102;Amortiguador Trasero Gas;Monroe;48000.0;8;12;true
-ALTERNATIVO;SKU-201;Filtro de Aceite Universal;Mann Filter;7500.0;28;Taiwan Auto Parts;true
+ORIGINAL;SKU-101;Pastillas de Freno Delanteras;Brembo;35000.0;10;24;true
+ORIGINAL;SKU-102;Amortiguador Trasero Gas;Monroe;48000.0;4;12;true
+ALTERNATIVO;SKU-201;Filtro de Aceite Universal;Mann Filter;7500.0;26;Taiwan Auto Parts;true
 ALTERNATIVO;SKU-202;Juego de Bujias Iridio;NGK;18000.0;17;MegaPower Corp;false
 ALTERNATIVO;SKU-203;Correa de Distribucion;Gates;15000.0;15;Global Belt Co;true
-ORIGINAL;SKU-1003;Pastillas de freno Moto;Motos.pro;30000.0;93;12;true
+ORIGINAL;SKU-1003;Pastillas de freno Moto;Motos.pro;30000.0;3;12;true
+ORIGINAL;SKU-103;Discos de Freno Ventilados Delanteros;Brembo;62000.0;14;24;true
+ORIGINAL;SKU-104;Pastillas de Freno Traseras Ceramicas;Bosch;31000.0;18;18;true
+ALTERNATIVO;SKU-204;Discos de Freno Traseros Solidos;Fremax;28500.0;20;Fremax Brasil;false
+ALTERNATIVO;SKU-205;Balatas de Freno Tambor Trasero;Fras-le;16500.0;25;Fras-le Automotriz;true
+ORIGINAL;SKU-105;Bomba de Freno Doble Circuito;ATE;54000.0;6;24;true
+ALTERNATIVO;SKU-206;Flexible de Freno Delantero;Trw;8900.0;30;AutoFlex Asia;false
+ORIGINAL;SKU-106;Amortiguador Delantero Izquierdo;Sachs;58000.0;10;24;true
+ORIGINAL;SKU-107;Amortiguador Delantero Derecho;Sachs;58000.0;10;24;true
+ALTERNATIVO;SKU-207;Bandeja de Suspension Inferior;Lemforder;34000.0;12;Pacific Chassis Co;true
+ALTERNATIVO;SKU-208;Terminal de Direccion Exterior;MOOG;12500.0;22;Global Steering Ltd;true
+ALTERNATIVO;SKU-209;Bieleta Barra Estabilizadora;CTR;9800.0;35;CTR Korea;false
+ORIGINAL;SKU-108;Rotula Suspension Inferior OEM;SKF;27500.0;16;12;true
+ORIGINAL;SKU-109;Kit Rodamiento Maza Delantera;SKF;44000.0;9;24;true
+ORIGINAL;SKU-110;Filtro de Aire Motor Original;Mann Filter;14500.0;24;12;true
+ORIGINAL;SKU-111;Filtro de Combustible Diesel;Bosch;21000.0;15;12;true
+ALTERNATIVO;SKU-211;Kit Mantencion Filtros Aceite y Aire;Wega;16800.0;20;Wega Distribucion;true
+ORIGINAL;SKU-112;Kit de Distribucion Completo;Gates;89000.0;7;24;true
+ORIGINAL;SKU-113;Bomba de Agua Aluminio OEM;Aisin;52000.0;11;24;true
+ALTERNATIVO;SKU-212;Empaquetadura Culata Multilamina;Victor Reinz;24000.0;14;Sealing Pro Corp;false
+ALTERNATIVO;SKU-213;Correa Alternador Poly-V 6PK;ContiTech;11500.0;26;RubberBelt Ind;false
+ORIGINAL;SKU-114;Termostato Refrigerante 88C;Wahler;23500.0;13;12;true
+ALTERNATIVO;SKU-214;Tensor Automatico Correa Accesorios;INA;29000.0;9;MotionParts Asia;true
+ORIGINAL;SKU-115;Soporte Motor Hidraulico Derecho;Febi Bilstein;46000.0;6;18;true
+ORIGINAL;SKU-116;Bobina de Encendido Individual;Denso;41000.0;15;24;true
+ALTERNATIVO;SKU-215;Juego Cables de Bujias Silicona;NGK;19500.0;18;SparkLine Corp;false
+ORIGINAL;SKU-117;Sensor de Oxigeno Sonda Lambda;Bosch;64000.0;8;24;true
+ALTERNATIVO;SKU-216;Sensor Posicion Ciguenal CKP;Delphi;22000.0;12;ElectroAuto OEM;false
+ORIGINAL;SKU-118;Inyector de Combustible Multipunto;Bosch;73000.0;5;24;true
+ALTERNATIVO;SKU-217;Bomba de Bencina Sumergible;Magneti Marelli;38000.0;10;FuelMax Global;true
+ORIGINAL;SKU-119;Kit de Embrague Disco Prensa Rodamiento;Luk;128000.0;5;24;true
+ALTERNATIVO;SKU-218;Cilindro Esclavo Hidraulico Embrague;Valeo;27000.0;11;ClutchWorks Ltd;false
+ORIGINAL;SKU-120;Junta Homocinetica Lado Rueda;GKN Lobro;49500.0;8;18;true
+ALTERNATIVO;SKU-219;Fuelle Homocinetica con Abrazaderas;Spidan;6800.0;40;RubberSeal Pro;true
+ORIGINAL;SKU-121;Radiador de Motor Aluminio;Valeo;95000.0;4;24;true
+ALTERNATIVO;SKU-220;Electroventilador Completo con Marco;Denso;56000.0;6;CoolDrive Asia;true
+ALTERNATIVO;SKU-221;Deposito Expansion Refrigerante;Topran;13500.0;19;PlasticAuto GmbH;false
+ALTERNATIVO;SKU-222;Par Ampolletas LED H4 6000K;Philips;24500.0;22;BrightRoad Tech;true
+ALTERNATIVO;SKU-223;Optico Faro Delantero Derecho;TYC;47000.0;5;TYC Lighting;false
+ALTERNATIVO;SKU-224;Plumillas Limpiaparabrisas Par 24-18;Bosch;11000.0;30;ClearView Parts;true
+ORIGINAL;SKU-124;Valvula EGR Control Emisiones;Pierburg;112000.0;3;24;true
+ALTERNATIVO;SKU-225;Cadena Transmision Moto 520H O-Ring;DID;26000.0;14;MotoChain Japan;true

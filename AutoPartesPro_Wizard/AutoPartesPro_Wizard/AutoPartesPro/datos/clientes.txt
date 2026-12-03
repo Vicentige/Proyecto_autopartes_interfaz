@@ -3,3 +3,28 @@
 15.987.654-3;Andrea Valenzuela Perez;98877665;false
 77.123.456-7;Serviteca y Frenos del Maule;55443322;true
 19.456.789-1;Rodrigo Morales Castro;66778899;false
+16.452.819-7;Matias Sepulveda Rojas;94123456;false
+17.893.412-0;Camila Fuentes Araya;83214567;false
+14.325.678-2;Jose Luis Contreras Diaz;97651234;false
+20.145.678-9;Valentina Herrera Munoz;91238765;false
+13.678.901-5;Cristian Poblete Navarro;84567123;false
+18.901.234-9;Francisca Riquelme Torres;96543218;false
+15.234.890-8;Patricio Guzman Vera;82349876;false
+21.345.901-5;Sebastian Alarcon Perez;95671239;false
+16.789.234-5;Daniela Lagos Bustos;89012345;false
+12.890.456-5;Hernan Villalobos Tapia;93456781;false
+19.876.123-0;Catalina Bravo Espinoza;87659012;false
+17.234.561-1;Felipe Orellana Caceres;92345670;false
+22.109.876-5;Ignacio Sandoval Flores;98123450;false
+14.908.765-6;Marcela Cortes Vergara;86543219;false
+16.012.349-4;Diego Jara Maldonado;90128765;false
+76.841.290-1;Taller Mecanico Los Robles Ltda;71234567;true
+77.456.890-5;Lubricentro y Frenos San Clemente;72345678;true
+76.234.987-6;Servicio Automotriz Curico SpA;73456789;true
+77.890.123-4;Taller Diesel y Inyeccion Talca;74567890;true
+76.987.321-K;Garage Central Linares EIRL;75678901;true
+78.123.654-3;Mecanica Rapida Ruta 5 Sur SpA;76789012;true
+77.321.654-1;Centro Automotriz Piduco Ltda;77890123;true
+76.548.912-1;Taller Suspension y Alineacion Sur;78901234;true
+77.654.329-2;ElectroAuto y Scanner Maule SpA;79012345;true
+78.456.129-1;Servicios Mecanicos Cordillera;81234569;true

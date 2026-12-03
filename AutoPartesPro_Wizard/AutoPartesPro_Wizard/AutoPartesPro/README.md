@@ -92,7 +92,6 @@ El proyecto sigue la arquitectura modular de **Kotlin Multiplatform (KMP)** sepa
 ```text
 AutoPartesPro/
 ├── README.md                                 # Documentación principal y diagrama UML
-├── UML_AutoPartesPro.drawio                  # Diagrama de clases editable (Draw.io / Lucidchart)
 ├── build.gradle.kts                          # Configuración Gradle raíz
 ├── settings.gradle.kts                       # Definición de módulos (:shared y :desktopApp)
 ├── gradle/libs.versions.toml                 # Catálogo de dependencias KMP / Compose
@@ -137,7 +136,7 @@ AutoPartesPro/
 
 ## Diagrama de Clases UML
 
-El siguiente diagrama sigue las convenciones UML del curso (los atributos de tipo objeto o colecciones se modelan mediante relaciones de composición/agregación y se omiten constructores y *getters* derivados). La versión completa con `Venta` graficada explícitamente como **Clase de Asociación** se encuentra en [`UML_AutoPartesPro.drawio`](UML_AutoPartesPro.drawio).
+El siguiente diagrama sigue las convenciones UML del curso (los atributos de tipo objeto o colecciones se modelan mediante relaciones de composición/agregación y se omiten constructores y *getters* derivados; `Venta` modela la **Clase de Asociación** entre `Repuesto` y `Cliente`).
 
 ```mermaid
 classDiagram
@@ -295,29 +294,53 @@ classDiagram
         +aplicarDescuento(totalBruto) Double
     }
 
+    %% Herencia de Persistencia
     RepositorioAutoPartes <|-- RepositorioArchivoAutoPartes
-    AutoPartesConexion "1" *-- "1" AutoPartesPro
-    RepositorioAutoPartes "0..1" --o "1" AutoPartesConexion
+
+    %% Composición (rombo negro) y Agregación (rombo blanco) en la Fachada
+    AutoPartesConexion "1" *-- "1" AutoPartesPro : compone
+    RepositorioAutoPartes "0..1" --o "1" AutoPartesConexion : agrega
+
+    %% Dependencias hacia el Patrón Creacional (Factory / Singleton)
     AutoPartesConexion ..> RepuestoFactory : «use»
     AutoPartesPro ..> RepuestoFactory : «use»
-    AutoPartesPro ..> EstrategiaDescuento : «use»
     RepositorioArchivoAutoPartes ..> RepuestoFactory : «use»
     RepuestoFactory ..> Repuesto : «create»
 
-    AutoPartesPro "1" *-- "0..*" Repuesto
-    AutoPartesPro "1" *-- "0..*" Cliente
-    AutoPartesPro "1" *-- "0..*" Venta
+    %% Composiciones en AutoPartesPro (rombos negros reemplazan las listas internas)
+    AutoPartesPro "1" *-- "0..*" Repuesto : compone
+    AutoPartesPro "1" *-- "0..*" Cliente : compone
+    AutoPartesPro "1" *-- "0..*" Venta : compone
 
+    %% Herencia de Repuestos
     Repuesto <|-- RepuestoOriginal
     Repuesto <|-- RepuestoAlternativo
 
-    Cliente "1" -- "0..*" Venta
-    Repuesto "1" -- "0..*" Venta
+    %% Asociación Repuesto - Cliente con Venta como Clase de Asociación
+    Repuesto "0..*" -- "0..*" Cliente : compra
+    Venta .. Repuesto : clase de asociación
+    Venta .. Cliente : clase de asociación
 
-    EstrategiaDescuento "1" --o "1" Cliente
+    %% Patrón de Comportamiento (Strategy): Agregación en Cliente + Realización
+    EstrategiaDescuento "1" --o "1" Cliente : agrega
     EstrategiaDescuento <|.. DescuentoParticular
     EstrategiaDescuento <|.. DescuentoTaller
 ```
+
+### Resumen de Relaciones del Modelo UML
+
+| Origen | Destino | Tipo de Relación | Multiplicidad | Justificación |
+| :--- | :--- | :--- | :---: | :--- |
+| `AutoPartesConexion` | `AutoPartesPro` | **Composición** (rombo negro ◆) | `1` — `1` | La fachada crea y gestiona el ciclo de vida del gestor de negocio interno. |
+| `AutoPartesConexion` | `RepositorioAutoPartes` | **Agregación** (rombo blanco ◇) | `1` — `0..1` | El repositorio es inyectado por referencia desde `main.kt` (opcional). |
+| `AutoPartesPro` | `Repuesto`, `Cliente`, `Venta` | **Composición** (rombo negro ◆) | `1` — `0..*` | Representa las colecciones internas encapsuladas que administra el sistema. |
+| `Cliente` | `EstrategiaDescuento` | **Agregación** (rombo blanco ◇) | `1` — `1` | Estrategia de descuento intercambiable en tiempo de ejecución (Patrón Strategy). |
+| `Cliente` — `Repuesto` | `Venta` | **Clase de Asociación** | `0..*` — `0..*` | `Venta` modela cada enlace de compra entre un cliente y un repuesto (con cantidad, fecha y monto). |
+| `RepuestoOriginal` / `RepuestoAlternativo` | `Repuesto` | **Herencia** (triángulo blanco ▷) | — | Especialización polimórfica de `calcularPrecioVenta()` y `obtenerFichaTecnica()`. |
+| `RepositorioArchivoAutoPartes` | `RepositorioAutoPartes` | **Herencia** (triángulo blanco ▷) | — | Implementación concreta JVM (`java.io.File`) del contrato abstracto en `commonMain`. |
+| `DescuentoParticular` / `DescuentoTaller` | `EstrategiaDescuento` | **Realización** (punteada + ▷) | — | Implementaciones concretas del contrato de descuentos comerciales. |
+| `AutoPartesConexion`, `AutoPartesPro`, `RepositorioArchivoAutoPartes` | `RepuestoFactory` | **Dependencia** (`«use»`) | — | Delegan la creación polimórfica de repuestos a la fábrica creacional. |
+| `RepuestoFactory` | `Repuesto` | **Dependencia** (`«create»`) | — | Instancia subclases concretas retornando la abstracción `Repuesto`. |
 
 ---
 
@@ -342,6 +365,8 @@ Los datos se almacenan en archivos de texto plano delimitados por punto y coma (
 * **JDK:** Java 17 o superior recomendado.
 * **Gestor de compilación:** Gradle Wrapper incluido en la raíz del proyecto (`gradlew` / `gradlew.bat`), sin bibliotecas externas fuera de Kotlin Multiplatform / Compose y la biblioteca estándar de Kotlin/JVM.
 
+> **Importante:** Antes de ejecutar los comandos, abre una terminal ubicada en la **carpeta raíz del proyecto (`AutoPartesPro`)**, es decir, donde se encuentran los archivos `gradlew.bat`, `gradlew`, `build.gradle.kts` y `settings.gradle.kts` (por ejemplo, ejecutando `cd AutoPartesPro` tras descomprimir el `.zip`).
+
 ### Ejecutar la aplicación de escritorio (Windows)
 
 ```powershell
@@ -353,3 +378,7 @@ Los datos se almacenan en archivos de texto plano delimitados por punto y coma (
 ```bash
 ./gradlew :desktopApp:run
 ```
+
+### Ejecutar desde IntelliJ IDEA (alternativa)
+
+Abre directamente la carpeta raíz `AutoPartesPro` en **IntelliJ IDEA**, espera a que finalice la sincronización de Gradle y ejecuta la función `main()` en `desktopApp/src/main/kotlin/cl/ucm/autopartes/main.kt` (o la tarea Gradle `:desktopApp:run`).
